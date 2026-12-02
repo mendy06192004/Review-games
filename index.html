@@ -1,0 +1,65 @@
+<!DOCTYPE html>
+<html lang="zh-Hant">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>教學遊戲整合網站</title>
+<link rel="stylesheet" href="vendor/katex/katex.min.css">
+<link rel="stylesheet" href="style.css">
+</head>
+<body>
+<header class="top">
+  <div class="top-in">
+    <a class="brand" href="./" id="brand"><span class="logo" aria-hidden="true">遊</span><span id="siteName">教學遊戲整合網站</span></a>
+    <span class="mode-badge" id="modeBadge" hidden></span>
+    <div class="top-actions" id="topActions"></div>
+  </div>
+</header>
+
+<main id="app">
+  <section id="gradePick" class="grade-pick" hidden>
+    <h1>你是幾年級？</h1>
+    <p class="muted">選好之後，只會看到適合你的遊戲。</p>
+    <div class="grade-btns">
+      <button data-g="7">七年級</button><button data-g="8">八年級</button><button data-g="9">九年級</button>
+    </div>
+  </section>
+
+  <section id="hub" hidden>
+    <div class="search-row">
+      <input id="q" type="search" placeholder="搜尋遊戲名稱、單元、標籤…" autocomplete="off">
+      <select id="sort" aria-label="排序">
+        <option value="default">預設排序</option><option value="title">依名稱</option><option value="new">最新加入</option>
+      </select>
+    </div>
+    <nav class="cats" id="cats" aria-label="類別"></nav>
+    <div class="filters">
+      <div class="frow" id="subjRow"></div>
+      <div class="frow" id="subRow"></div>
+      <div class="frow" id="gradeRow"></div>
+      <div class="frow tags" id="tagRow"></div>
+    </div>
+    <div class="result-bar"><span id="count"></span><button class="link" id="clearF" hidden>清除篩選</button></div>
+    <div class="grid" id="grid"></div>
+    <p class="empty" id="empty" hidden>沒有符合條件的遊戲。</p>
+  </section>
+
+  <section id="bankPage" hidden></section>
+</main>
+
+<footer class="foot" id="foot"></footer>
+
+<div class="modal" id="modal" hidden><div class="sheet" role="dialog" aria-modal="true"><button class="x" id="modalX" aria-label="關閉">×</button><div id="modalBody"></div></div></div>
+<div class="toast" id="toast" role="status"></div>
+
+<script src="config.js"></script>
+<script src="data/seed.js"></script>
+<script src="data/curriculum.js"></script>
+<script src="vendor/katex/katex.min.js"></script>
+<script src="vendor/katex/mhchem.min.js"></script>
+<script src="vendor/katex/auto-render.min.js"></script>
+<script src="qbank.js"></script>
+<script src="app.js"></script>
+<script src="bank.js"></script>
+</body>
+</html>

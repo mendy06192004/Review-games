@@ -1,0 +1,1335 @@
+<!DOCTYPE html>
+<html lang="zh-Hant">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1">
+<title>改圈詞作業</title>
+<script src="../config.js"></script>
+<script src="../qbank.js"></script>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=LXGW+WenKai+TC:wght@300;400;700&family=Noto+Sans+TC:wght@400;500;700&family=Noto+Serif+TC:wght@500&display=swap" rel="stylesheet">
+<style>
+:root{
+  --ink:#2b2f36; --muted:#6b7280; --line:#e5e7eb; --bg:#f6f4f1; --card:#fff;
+  --pink:#f4a7b9; --pink-d:#e07a95; --pink-l:#fde8ee; --grid:#f08ca6;
+  --red:#d62828; --accent:#2f5d8a;
+  --s:40px; --zw:12px;
+}
+*{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
+html,body{margin:0;height:100%}
+body{font-family:"Noto Sans TC",system-ui,sans-serif;color:var(--ink);background:var(--bg);overflow-x:hidden}
+button{font-family:inherit;cursor:pointer}
+.hidden{display:none!important}
+.screen{min-height:100%;display:flex;flex-direction:column;align-items:center}
+
+/* 首頁 */
+#home{padding:28px 16px 80px}
+.brand{text-align:center;margin:12px 0 22px}
+.brand h1{font-family:"LXGW WenKai TC",serif;font-size:34px;margin:0;letter-spacing:4px}
+.brand p{margin:6px 0 0;color:var(--muted);font-size:14px}
+.panel{background:var(--card);border:1px solid var(--line);border-radius:14px;padding:18px;width:100%;max-width:520px;box-shadow:0 1px 3px rgba(0,0,0,.04)}
+.panel h2{font-size:15px;margin:0 0 10px;color:var(--muted);font-weight:500}
+select,input[type=text],input[type=password],textarea{font-family:inherit;font-size:15px;border:1px solid #d1d5db;border-radius:8px;padding:8px 10px;width:100%;background:#fff;color:var(--ink)}
+.lesson-list{display:flex;flex-direction:column;gap:6px;margin-top:12px;max-height:44vh;overflow:auto}
+.lesson-list label{display:flex;align-items:center;gap:10px;padding:9px 10px;border:1px solid var(--line);border-radius:8px;font-size:15px}
+.lesson-list label.off{color:#aaa}
+.lesson-list .cnt{margin-left:auto;color:var(--muted);font-size:12.5px;text-align:right}
+.btn{border:none;border-radius:10px;padding:11px 18px;font-size:16px;font-weight:500}
+.btn-primary{background:var(--pink-d);color:#fff}
+.btn-primary:disabled{background:#d8b5bf}
+.btn-ghost{background:#fff;border:1px solid #d1d5db;color:var(--ink)}
+.btn-sm{padding:6px 12px;font-size:14px;border-radius:8px}
+.rule{font-size:13.5px;color:var(--muted);line-height:1.8;margin-top:14px}
+#teacherBtn{position:fixed;right:12px;bottom:12px;font-size:13px;padding:7px 12px;border-radius:8px;background:#fff;border:1px solid var(--line);color:var(--muted);z-index:5}
+
+/* 遊戲 */
+#game{padding:8px 8px 20px;background:#efe9e2}
+.hud{width:100%;max-width:640px;display:flex;align-items:center;gap:10px;padding:4px 4px 8px}
+.timebar{flex:1;height:10px;background:#ddd3cb;border-radius:6px;overflow:hidden}
+.timebar i{display:block;height:100%;width:100%;background:var(--pink-d);transition:width .25s linear}
+.timebar.low i{background:var(--red)}
+.hud .t{font-variant-numeric:tabular-nums;font-weight:700;width:40px;text-align:right}
+.hud .done{font-size:14px;color:var(--muted);white-space:nowrap}
+.stage{position:relative;perspective:1400px}
+.book{position:relative;background:#fff;border-radius:4px 10px 10px 4px;box-shadow:0 6px 18px rgba(80,40,50,.18);padding:10px 10px 12px}
+.book-head{display:flex;justify-content:space-between;align-items:center;font-size:13px;color:#a55a6e;padding:0 2px 6px;border-bottom:1px dashed #f3b8c6;margin-bottom:8px;gap:8px}
+.book-head b{font-family:"LXGW WenKai TC",serif;font-size:17px;color:var(--ink);font-weight:400;white-space:nowrap}
+.tag{display:inline-block;border:1px solid #e9a3b5;color:#b4486a;border-radius:4px;padding:0 6px;margin-left:6px;font-size:12px}
+.srcbox{font-family:"Noto Serif TC",serif;font-size:13px;line-height:1.65;color:#374151;background:#fbf7f2;border:1px solid #eadfd3;border-radius:6px;padding:6px 9px;margin-bottom:8px}
+.srcbox div+div{margin-top:2px}
+.page{display:flex;flex-direction:row-reverse;border:2px solid var(--grid);width:max-content}
+.col{display:flex;flex-direction:column;border-left:1px solid var(--grid)}
+.col:last-child{border-left:none}
+.row{display:flex;position:relative;height:var(--s);border-bottom:1px solid #f6b5c5}
+.row:last-child{border-bottom:none}
+.cell{width:var(--s);height:var(--s);position:relative;display:flex;align-items:center;justify-content:center;
+  background:
+   linear-gradient(to right,transparent calc(50% - .5px),#fbd3dd calc(50% - .5px),#fbd3dd calc(50% + .5px),transparent calc(50% + .5px)),
+   linear-gradient(to bottom,transparent calc(50% - .5px),#fbd3dd calc(50% - .5px),#fbd3dd calc(50% + .5px),transparent calc(50% + .5px));}
+.cell.tap{cursor:pointer}
+.cell.tap:active{background-color:#fff3f6}
+.zy{width:var(--zw);height:var(--s);border-left:1px dotted #f6b5c5;position:relative;display:flex;flex-direction:column;align-items:center;justify-content:center;
+  font-family:"Noto Sans TC",sans-serif;font-size:calc(var(--s)*.19);line-height:1.02;color:#4b5563}
+.zy .tn{position:absolute;font-size:calc(var(--s)*.19)}
+.zy .nd{line-height:.6}
+.hw{font-family:"LXGW WenKai TC","Kaiti TC","BiauKai",serif;font-size:calc(var(--s)*.78);line-height:1;color:#33363c;display:inline-block;user-select:none;pointer-events:none;position:relative;z-index:1}
+.hw.p{font-size:calc(var(--s)*.6);position:absolute;top:2%;right:8%}
+.pr{font-family:"Noto Serif TC",serif;font-size:calc(var(--s)*.5);color:#9a5a6d}
+.smudge{position:absolute;inset:8%;border-radius:40%;background:radial-gradient(ellipse,rgba(120,120,130,.22),rgba(120,120,130,0) 70%);pointer-events:none}
+.circle{position:absolute;inset:-6%;pointer-events:none;z-index:2}
+.circle ellipse{fill:none;stroke:var(--red);stroke-width:2.6;stroke-linecap:round;stroke-dasharray:300;stroke-dashoffset:300;animation:draw .35s ease-out forwards}
+@keyframes draw{to{stroke-dashoffset:0}}
+.cell.fixed .hw{opacity:.5}
+.strike{position:absolute;left:12%;right:12%;top:50%;height:2.5px;background:var(--red);transform:rotate(-28deg);border-radius:2px;pointer-events:none;z-index:2}
+.fix{position:absolute;right:calc(var(--zw)*-0.7);top:50%;transform:translateY(-50%) rotate(-6deg);font-family:"LXGW WenKai TC",serif;font-weight:700;
+  color:var(--red);font-size:calc(var(--s)*.5);background:rgba(255,255,255,.85);border-radius:4px;padding:0 1px;z-index:3;pointer-events:none;animation:pop .25s}
+@keyframes pop{from{transform:translateY(-50%) scale(.3);opacity:0}}
+.zy.dim{opacity:.2}
+.vline{position:absolute;left:50%;top:0;bottom:0;width:2.6px;margin-left:-1.3px;background:var(--red);border-radius:2px;pointer-events:none;z-index:2}
+.vline.t{top:12%}.vline.b{bottom:12%}
+.stamp{position:absolute;left:50%;top:45%;transform:translate(-50%,-50%) rotate(-14deg);border:4px double var(--red);color:var(--red);
+  font-family:"LXGW WenKai TC",serif;font-weight:700;padding:8px 16px;border-radius:10px;font-size:30px;letter-spacing:6px;background:rgba(255,255,255,.55);
+  text-align:center;animation:stampIn .35s cubic-bezier(.2,1.6,.4,1);z-index:6;pointer-events:none;white-space:nowrap}
+.stamp small{display:block;font-size:13px;letter-spacing:1px}
+.stamp.good{border-color:#b8860b;color:#b8860b}
+@keyframes stampIn{from{transform:translate(-50%,-50%) rotate(-14deg) scale(2.2);opacity:0}}
+.cover{position:absolute;inset:0;border-radius:4px 10px 10px 4px;background:linear-gradient(135deg,#f7b6c6,#ef93ab);transform-origin:right center;
+  display:flex;flex-direction:column;align-items:center;justify-content:center;gap:14px;z-index:8;box-shadow:inset 8px 0 0 rgba(255,255,255,.25);backface-visibility:hidden}
+.cover .lbl{background:#fff;border-radius:8px;padding:14px 22px;text-align:center;font-family:"LXGW WenKai TC",serif;box-shadow:0 2px 6px rgba(0,0,0,.1)}
+.cover .lbl .t1{font-size:28px;letter-spacing:8px;color:#c2506f}
+.cover .lbl .t2{font-size:16px;margin-top:8px;color:var(--ink)}
+.cover .lbl .t3{font-size:14px;margin-top:6px;color:#b4486a}
+.cover.open{animation:openCover .7s ease-in forwards}
+@keyframes openCover{to{transform:rotateY(-175deg);opacity:0}}
+.popup{position:fixed;z-index:20;background:#fff;border:1px solid var(--line);border-radius:12px;box-shadow:0 8px 24px rgba(0,0,0,.18);padding:10px;display:flex;flex-direction:column;gap:8px;align-items:center}
+.popup .ttl{font-size:12px;color:var(--muted)}
+.popup{max-width:92vw}
+.popup .opts{display:flex;gap:8px;flex-wrap:wrap;justify-content:center}
+.popup .opts button.long{width:auto;height:auto;min-height:44px;padding:6px 12px;font-size:18px;text-align:left;max-width:86vw}
+.popup .opts button{width:52px;height:52px;border-radius:10px;border:1px solid #d1d5db;background:#fff;font-family:"LXGW WenKai TC",serif;font-size:30px;color:var(--ink)}
+.popup .opts button.no{border-color:var(--red);color:var(--red);animation:shake .3s}
+@keyframes shake{25%{transform:translateX(-4px)}75%{transform:translateX(4px)}}
+.toast{position:fixed;left:50%;bottom:28px;transform:translateX(-50%);background:rgba(40,40,46,.9);color:#fff;padding:9px 16px;border-radius:20px;font-size:14px;z-index:60;pointer-events:none;transition:opacity .3s}
+.explain{width:100%;max-width:640px;margin-top:8px;background:#fff;border-left:4px solid var(--red);border-radius:6px;padding:8px 12px;font-size:14px;line-height:1.6;min-height:22px;color:#444}
+.big-msg{position:fixed;inset:0;display:flex;align-items:center;justify-content:center;z-index:40;background:rgba(255,255,255,.6);font-family:"LXGW WenKai TC",serif;font-size:48px;color:var(--red);letter-spacing:8px}
+.modal{position:fixed;inset:0;display:flex;align-items:center;justify-content:center;z-index:50;background:rgba(0,0,0,.35);padding:16px}
+
+.chips{display:flex;flex-wrap:wrap;gap:6px;margin-top:4px}
+.chips label{flex:1;justify-content:center;display:flex;align-items:center;gap:6px;border:1px solid var(--line);border-radius:12px;padding:12px;font-size:17px;background:#fff;font-family:"LXGW WenKai TC",serif}
+.chips label.on{border-color:var(--pink-d);background:var(--pink-l)}
+.chips label.off{color:#bbb}
+.chips input{display:none}
+.chips small{color:var(--muted);font-size:12px}
+.actions{width:100%;max-width:640px;display:flex;gap:8px;margin-top:8px}
+.actions .btn{flex:1}
+.ring{position:absolute;inset:0 3px;border:2.5px solid var(--red);border-top:none;border-bottom:none;pointer-events:none;z-index:2}
+.ring.t{border-top:2.5px solid var(--red);border-top-left-radius:45% 30%;border-top-right-radius:45% 30%;top:3px}
+.ring.b{border-bottom:2.5px solid var(--red);border-bottom-left-radius:45% 30%;border-bottom-right-radius:45% 30%;bottom:3px}
+.fixv{position:absolute;writing-mode:vertical-rl;font-family:"LXGW WenKai TC",serif;font-weight:700;color:var(--red);background:rgba(255,255,255,.9);
+  border-radius:4px;padding:2px 1px;line-height:1.05;z-index:4;pointer-events:none;animation:fadeIn .25s}
+@keyframes fadeIn{from{opacity:0}}
+.check{position:absolute;left:50%;top:44%;transform:translate(-50%,-50%);width:58%;z-index:6;pointer-events:none}
+.check path{fill:none;stroke:var(--red);stroke-width:11;stroke-linecap:round;stroke-linejoin:round;stroke-dasharray:260;stroke-dashoffset:260;animation:draw .45s ease-out forwards}
+.check-lbl{position:absolute;left:50%;top:70%;transform:translateX(-50%) rotate(-6deg);font-family:"LXGW WenKai TC",serif;font-weight:700;font-size:30px;color:var(--red);z-index:6;pointer-events:none;white-space:nowrap}
+.ach div.new{border-color:var(--red)}
+.ach div .nw{color:var(--red);font-size:11px;margin-left:4px;font-weight:700}
+.coll{max-height:70vh;overflow:auto}
+.grid2h{display:grid;grid-template-columns:1fr 1fr;gap:8px}
+#tool .grid3{display:grid;grid-template-columns:1fr 1fr 1fr;gap:8px}
+#tool .grid5{display:grid;grid-template-columns:1fr .9fr .8fr .6fr 1.6fr;gap:8px}
+#tool .grid5 label{font-size:12px;color:var(--muted);display:flex;flex-direction:column;gap:3px}
+.tl-list{display:flex;flex-direction:column;gap:6px;margin-top:10px;max-height:46vh;overflow:auto}
+.tl-row{display:flex;align-items:center;gap:8px;border:1px solid var(--line);border-radius:8px;padding:6px 8px;background:#fff}
+.tl-row.on{border-color:var(--pink-d);background:var(--pink-l)}
+.tl-row .nm{flex:1;font-size:15px}
+.src{font-size:11px;border-radius:4px;padding:1px 6px;border:1px solid #cbd5e1;color:#475569;white-space:nowrap}
+.src-本機{border-color:#e07a95;color:#b4486a}
+.pairs{display:flex;flex-direction:column;gap:8px;margin-top:8px}
+.pair{border:1px solid var(--line);border-radius:10px;padding:8px;background:#fff;display:flex;flex-direction:column;gap:6px}
+.pair .pg{display:grid;grid-template-columns:1fr 1.3fr;gap:6px}
+.pair input[type=text]{padding:6px 8px;font-size:14px}
+.pair .x{border:1px solid #e5e7eb;background:#fff;color:#666;border-radius:6px;font-size:13px;padding:2px 8px}
+.bchars{display:flex;flex-wrap:wrap;gap:3px}
+.bchars button{min-width:30px;height:34px;border:1px solid #e5e7eb;background:#fafafa;border-radius:6px;font-size:17px;font-family:"LXGW WenKai TC",serif;padding:0 4px}
+.bchars button.on{background:#fde2e8;border-color:var(--red);color:var(--red)}
+.savebar{position:sticky;bottom:0;z-index:5;background:rgba(243,244,246,.95);border-top:1px solid var(--line);padding:10px 4px;display:flex;gap:8px;flex-wrap:wrap;align-items:center}
+@media (max-width:640px){ #tool .grid5{grid-template-columns:1fr 1fr} #tool .grid5 label:last-child{grid-column:1/3} .pair .pg{grid-template-columns:1fr} #tool .grid3{grid-template-columns:1fr 1fr} }
+/* 結果 */
+#result{padding:30px 16px}
+.score{display:flex;gap:10px;justify-content:center;margin:10px 0 18px}
+.score div{background:#fff;border:1px solid var(--line);border-radius:12px;padding:12px 8px;text-align:center;min-width:92px}
+.score b{display:block;font-size:30px;font-family:"LXGW WenKai TC",serif}
+.score span{font-size:12.5px;color:var(--muted)}
+.ach{display:grid;grid-template-columns:1fr 1fr;gap:8px}
+.ach div{border:1px solid var(--line);border-radius:10px;padding:10px;background:#fafafa;color:#aaa}
+.ach div.got{background:#fff5f7;border-color:var(--pink);color:var(--ink)}
+.ach div b{display:block;font-size:15px}
+.ach div span{font-size:12.5px}
+.ach div.got b{color:#c2506f}
+
+/* 出題工具 */
+#tool{padding:16px 12px 60px;background:#f3f4f6;align-items:stretch}
+#tool .wrap{max-width:960px;margin:0 auto;width:100%;display:flex;flex-direction:column;gap:12px}
+#tool h1{font-size:20px;margin:0}
+#tool .bar{display:flex;align-items:center;gap:8px;flex-wrap:wrap}
+#tool .grid2{display:grid;grid-template-columns:1fr 1fr;gap:8px}
+#tool textarea{min-height:130px;line-height:1.6}
+.note{font-size:13px;color:var(--muted);line-height:1.7}
+.prog{height:6px;background:#e5e7eb;border-radius:4px;overflow:hidden;margin-top:6px}
+.prog i{display:block;height:100%;width:0;background:var(--accent)}
+.tags{display:flex;flex-wrap:wrap;gap:6px;max-height:160px;overflow:auto}
+.tags button{border:1px solid #cbd5e1;background:#fff;border-radius:14px;padding:4px 10px;font-size:14px}
+.picker{border:1px dashed #94a3b8;border-radius:10px;padding:10px;display:flex;flex-direction:column;gap:8px;background:#f8fafc}
+.picker .chs button{font-family:"LXGW WenKai TC",serif;font-size:22px;width:40px;height:40px;margin:0 4px 4px 0;border:1px solid #cbd5e1;background:#fff;border-radius:8px}
+.picker .chs button.on{background:var(--pink-l);border-color:var(--pink-d)}
+.cands{display:flex;flex-direction:column;gap:6px}
+.cand{display:grid;grid-template-columns:22px 78px 2.4fr .55fr 1.1fr 26px;gap:6px;align-items:center;background:#fff;border:1px solid var(--line);border-radius:8px;padding:6px}
+.cand input[type=text],.cand select{padding:6px 7px;font-size:14px}
+.cand .r2{grid-column:2/6;display:grid;grid-template-columns:1fr 1.4fr;gap:6px}
+.cand.bad{border-color:#f59e0b;background:#fffbeb}
+.cand .x{border:none;background:none;color:#999;font-size:18px}
+.cand-head{display:grid;grid-template-columns:22px 78px 2.4fr .55fr 1.1fr 26px;gap:6px;font-size:12px;color:var(--muted);padding:0 6px}
+.cand .num{font-size:11px;color:#999;text-align:center}
+@media (max-width:640px){
+  .cand,.cand-head{grid-template-columns:22px 1fr 1fr 26px}
+  .cand .c-q{grid-column:2/4}
+  .cand .r2{grid-column:2/4;grid-template-columns:1fr}
+  .cand-head{display:none}
+  #tool .grid2{grid-template-columns:1fr}
+}
+</style>
+</head>
+<body>
+
+<section id="home" class="screen">
+  <div class="brand">
+    <h1>改圈詞作業</h1>
+    <p>今天換你當小老師，兩分鐘內能改完幾本？</p>
+  </div>
+  <div class="panel">
+    <h2>科目</h2>
+    <select id="subjectSel"></select>
+    <div class="grid2h" style="margin-top:8px"><select id="verSel"></select><select id="gradeSel"></select></div>
+    <h2 style="margin-top:16px">課別（可複選）</h2>
+    <div id="lessonList" class="lesson-list"></div>
+    <h2 style="margin-top:16px">今天要改哪一疊（可兩疊都選）</h2>
+    <div id="typeChips" class="chips"></div>
+    <div style="display:flex;gap:8px;margin-top:16px">
+      <button class="btn btn-primary" id="startBtn" style="flex:1">打鐘，開始改作業</button>
+    </div>
+    <button class="btn btn-ghost btn-sm" id="collBtn" style="width:100%;margin-top:10px">成就收藏冊</button>
+    <div class="rule">
+      「改錯字」：找出寫錯的字。「改注釋」：找出翻譯或注釋意思寫錯的地方。<br>
+      點一下圈起來，再選出正確的答案，老師的紅筆會幫你訂正。<br>
+      改好了就按「改完了」。有的本子完全沒寫錯，就直接按「改完了」打勾。<br>
+      還有錯沒改就按「改完了」，會算一次失誤。時間 2 分鐘。
+    </div>
+  </div>
+</section>
+
+<section id="game" class="screen hidden">
+  <div class="hud">
+    <div class="timebar" id="timebar"><i></i></div>
+    <div class="t" id="timeTxt">60</div>
+    <div class="done">已改 <b id="doneTxt">0</b> 本</div>
+  </div>
+  <div class="stage" id="stage"></div>
+  <div class="actions"><button class="btn btn-primary" id="doneBtn">改完了</button></div>
+  <div class="explain" id="explain">找出寫錯的字，點一下圈起來。</div>
+</section>
+
+<section id="result" class="screen hidden">
+  <div class="brand"><h1>下課！</h1><p id="resSub"></p></div>
+  <div class="panel">
+    <div class="score">
+      <div><b id="rDone">0</b><span>改完本數</span></div>
+      <div><b id="rPerfect">0</b><span>一次全對</span></div>
+      <div><b id="rMiss">0</b><span>點錯／選錯</span></div>
+    </div>
+    <h2 id="achTitle">本輪成就</h2>
+    <div class="ach" id="achList"></div>
+    <div style="display:flex;gap:8px;margin-top:18px">
+      <button class="btn btn-primary" id="againBtn" style="flex:1">再改一輪</button>
+      <button class="btn btn-ghost" id="homeBtn">回首頁</button>
+    </div>
+  </div>
+</section>
+
+<section id="tool" class="screen hidden">
+  <div class="wrap">
+    <div class="bar"><h1>出題後台</h1><span style="flex:1"></span>
+      <button class="btn btn-ghost btn-sm" id="toolClose">回首頁</button></div>
+    <div class="note" id="bankSrcNote"></div>
+
+    <!-- 課別清單 -->
+    <div class="panel" style="max-width:none" id="lessonPanel">
+      <div class="bar"><h2 style="margin:0;flex:1">課別</h2>
+        <button class="btn btn-primary btn-sm" id="newLesson">＋ 新增課別</button></div>
+      <div class="grid3" style="margin-top:8px">
+        <select id="tlSubject"></select><select id="tlVer"></select><select id="tlGrade"></select>
+      </div>
+      <div id="tlList" class="tl-list"></div>
+    </div>
+
+    <!-- 編輯一課 -->
+    <div id="editArea" class="hidden" style="display:flex;flex-direction:column;gap:12px">
+      <div class="panel" style="max-width:none">
+        <div class="bar"><h2 style="margin:0;flex:1">課別資料</h2><span class="note" id="edOrig"></span></div>
+        <div class="grid5">
+          <label>科目<input type="text" id="mSubject"></label>
+          <label>版本<input type="text" id="mVer" list="verList" placeholder="康軒／翰林／南一"></label>
+          <label>年級<select id="mGrade"></select></label>
+          <label>課次<input type="text" id="mNum" inputmode="numeric" placeholder="例：3"></label>
+          <label>課名<input type="text" id="mTitle" placeholder="例：張釋之執法"></label>
+        </div>
+        <datalist id="verList"><option>康軒</option><option>翰林</option><option>南一</option></datalist>
+        <div class="note" style="margin-top:6px">課別名稱：<b id="mName"></b></div>
+      </div>
+
+      <div class="panel" style="max-width:none">
+        <h2>1. 貼上課文，自動抓題</h2>
+        <div class="grid2">
+          <div><div class="note">課文（產生「改錯字」題）</div>
+            <textarea id="srcText" placeholder="貼上課文；也可以在這頁按 Ctrl+V 貼上截圖辨識。"></textarea></div>
+          <div><div class="note">翻譯／注釋（選填，產生「改注釋」配對）</div>
+            <textarea id="srcTrans" placeholder="貼上白話翻譯，以及「詞語：解釋」格式的注釋，一行一條。"></textarea></div>
+        </div>
+        <div class="bar" style="margin-top:8px">
+          <label class="btn btn-ghost btn-sm">上傳 .txt / .docx<input type="file" id="fileDoc" accept=".txt,.docx" hidden></label>
+          <label class="btn btn-ghost btn-sm">上傳圖片（OCR）<input type="file" id="fileImg" accept="image/*" hidden></label>
+          <span id="ocrMsg" class="note"></span>
+          <span style="flex:1"></span>
+          <button class="btn btn-primary btn-sm" id="analyzeBtn">自動抓取</button>
+        </div>
+        <div class="prog hidden" id="ocrProg"><i></i></div>
+        <div class="note">上傳的檔案和圖片會放進「課文」框，請先校對。自動抓取會做三件事：①課文每句挑一個易錯字，產生「課文」改錯字題；②注釋詞語中有易錯字的，產生「圈詞」題；③把課文和翻譯逐句配對、整理注釋，放到下方第 2 區，讓您標出要寫錯的地方。</div>
+      </div>
+
+      <div class="panel" style="max-width:none">
+        <div class="bar"><h2 style="margin:0;flex:1">2. 改注釋：標出要寫錯的地方</h2>
+          <button class="btn btn-ghost btn-sm" id="pairClear">清空配對</button></div>
+        <div class="note">點翻譯或解釋裡的第一個字，再點最後一個字，就會選取這一段（正確說法）。接著填 1～3 個錯誤說法，用 / 分隔，按「出題」。同一句可以出好幾處。配對不對的話，可以直接修改上方文字。</div>
+        <div id="pairs" class="pairs"><div class="note">按「自動抓取」後會出現在這裡。</div></div>
+      </div>
+
+      <div class="panel" style="max-width:none">
+        <h2>3. 自訂圈詞（點詞語 → 點要寫錯的字 → 選錯字）</h2>
+        <div class="tags" id="tags"><span class="note">自動抓取後會列出課文中的詞語。</span></div>
+        <div class="picker hidden" id="picker">
+          <div class="note">詞語：<b id="pkWord"></b>　點選要寫錯的字：</div>
+          <div class="chs" id="pkChars"></div>
+          <div class="note">改成哪個錯字：</div>
+          <div class="chs" id="pkWrongs"></div>
+          <div class="bar"><input type="text" id="pkCustom" placeholder="或自行輸入錯字" style="width:150px">
+            <button class="btn btn-primary btn-sm" id="pkAdd">加入題目</button></div>
+        </div>
+      </div>
+
+      <div class="panel" style="max-width:none">
+        <div class="bar"><h2 style="margin:0">4. 這一課的題目（<span id="candCount">0</span> 題）</h2><span style="flex:1"></span>
+          <button class="btn btn-ghost btn-sm" id="addBlank">＋ 新增一題</button>
+          <button class="btn btn-ghost btn-sm" id="checkAll">全選／全不選</button>
+          <button class="btn btn-ghost btn-sm" id="clearCands">清空</button></div>
+        <div class="note">只有勾選、而且格式正確的題目會被儲存。題目可以用 [ ] 指定錯處，例如「夏天的夜就[經]輕地來了」、「驚嚇到文帝的[士兵]」。錯誤選項用 / 分隔。「課文」題請依課文順序排列（可用 ↑↓ 調整），「翻譯」題要填原文。正確內容相同的題目會合併成一句，可以有多個錯處。黃色列代表格式有問題。</div>
+        <div class="cand-head"><span></span><span>題型</span><span>題目（含錯處）</span><span>正確</span><span>錯誤選項（/ 分隔）</span><span></span></div>
+        <div class="cands" id="cands"></div>
+        <details style="margin-top:10px"><summary class="note" style="cursor:pointer">批次貼上（Excel／Google 試算表）</summary>
+          <div class="note">每列一題：題目｜正確答案｜錯誤1｜錯誤2｜錯誤3｜解析｜題型（選填）｜原文（選填）。可用 Tab 或 | 分隔，第一列是「題目」標題列時自動略過。</div>
+          <textarea id="batchText" style="min-height:90px"></textarea>
+          <div class="bar" style="margin-top:8px">
+            <button class="btn btn-ghost btn-sm" id="batchAdd">加入</button>
+            <button class="btn btn-ghost btn-sm" id="batchReplace">取代</button>
+            <span class="note" id="batchMsg"></span>
+          </div>
+        </details>
+      </div>
+
+      <div class="savebar">
+        <button class="btn btn-primary btn-sm" id="saveLesson">儲存到本機題庫</button>
+        <button class="btn btn-ghost btn-sm" id="tryPlay">試玩這一課</button>
+        <button class="btn btn-ghost btn-sm" id="delLesson">刪除這一課</button>
+        <button class="btn btn-ghost btn-sm" id="closeEdit">收起</button>
+        <span class="note" id="saveMsg"></span>
+      </div>
+    </div>
+
+    <div class="panel" style="max-width:none">
+      <h2>匯出與還原</h2>
+      <div class="note">本機題庫只存在這台裝置的這個瀏覽器。要讓所有人都看到，請下載整份題庫 JSON 貼回整合網站的共用題庫。</div>
+      <div class="bar" style="margin-top:8px">
+        <button class="btn btn-primary btn-sm" id="dlAll">下載整份題庫 JSON</button>
+        <button class="btn btn-ghost btn-sm" id="dlJson">只下載正在編輯的課</button>
+        <button class="btn btn-ghost btn-sm" id="copyTsv">正在編輯的課 → 試算表格式</button>
+        <button class="btn btn-ghost btn-sm" id="resetLocal">清除本機修改</button>
+      </div>
+      <div class="note" id="exMsg" style="margin-top:6px"></div>
+    </div>
+  </div>
+</section>
+
+<button id="teacherBtn">教師後台</button>
+<div class="toast hidden" id="toast"></div>
+<div class="modal hidden" id="collBox">
+  <div class="panel" style="max-width:520px">
+    <div style="display:flex;align-items:center"><h2 style="margin:0;flex:1" id="collTitle">成就收藏冊</h2><button class="btn btn-ghost btn-sm" id="collClose">關閉</button></div>
+    <div class="note" id="collStat" style="margin:6px 0 10px"></div>
+    <div class="ach coll" id="collList"></div>
+  </div>
+</div>
+<div class="modal hidden" id="pwBox">
+  <div class="panel" style="max-width:300px">
+    <h2>請輸入教師密碼</h2>
+    <input type="password" id="pwIn" inputmode="numeric">
+    <div style="display:flex;gap:8px;margin-top:12px"><button class="btn btn-primary btn-sm" id="pwOk" style="flex:1">進入</button><button class="btn btn-ghost btn-sm" id="pwCancel">取消</button></div>
+  </div>
+</div>
+
+<script>
+/* ================= 題庫 =================
+   題目格式沿用 version 2：q / options / answer / explain。
+   另有兩個「選填」欄位，其他遊戲讀到會直接忽略：
+     type：圈詞｜課文｜造句｜翻譯｜注釋（沒填時自動判斷）
+     src ：翻譯題的課文原句
+*/
+const DEFAULT_BANK = {"version": 2, "subjects": [{"name": "國文", "lessons": [{"name": "翰林七上 夏夜", "questions": [{"q": "瑩火蟲", "options": ["螢", "瑩", "營", "熒"], "answer": 0, "explain": "「螢」下面是「虫」，指會發光的蟲。", "type": "圈詞"}, {"q": "銀弊", "options": ["幣", "弊", "蔽", "敝"], "answer": 0, "explain": "「幣」下面是「巾」，指錢幣；「弊」是弊病。", "type": "圈詞"}, {"q": "珍株", "options": ["珠", "株", "殊", "誅"], "answer": 0, "explain": "「珍珠」的「珠」是玉字旁；「株」是植株的株。", "type": "圈詞"}, {"q": "朦籠", "options": ["朧", "籠", "攏", "嚨"], "answer": 0, "explain": "「朦朧」形容模糊不清，兩個字都是月字旁。", "type": "圈詞"}, {"q": "山蠻", "options": ["巒", "蠻", "戀", "彎"], "answer": 0, "explain": "「巒」是連綿的山，下面是「山」。", "type": "圈詞"}, {"q": "密糖", "options": ["蜜", "密", "秘", "泌"], "answer": 0, "explain": "「蜜」是蜜蜂釀的，下面是「虫」。", "type": "圈詞"}, {"q": "藤漫", "options": ["蔓", "漫", "慢", "幔"], "answer": 0, "explain": "「藤蔓」是植物細長的莖，所以是草字頭。", "type": "圈詞"}, {"q": "樹捎", "options": ["梢", "捎", "稍", "哨"], "answer": 0, "explain": "「樹梢」指樹枝的末端，所以是木字旁。", "type": "圈詞"}, {"q": "夢響", "options": ["鄉", "響", "嚮", "饗"], "answer": 0, "explain": "「夢鄉」指睡夢中的境界，用故鄉的「鄉」。", "type": "圈詞"}, {"q": "偷悅", "options": ["愉", "偷", "喻", "諭"], "answer": 0, "explain": "「愉悅」是心情快樂，「愉」是心字旁；「偷」是偷竊。", "type": "圈詞"}, {"q": "蝴蝶和蜜蜂們[戴]著花朵的蜜糖回來了，", "options": ["帶", "戴", "待", "代"], "answer": 0, "explain": "「帶」是攜帶；「戴」是把東西穿戴在身上。", "type": "課文"}, {"q": "羊隊和牛郡告別了田野回家了，", "options": ["群", "郡", "裙", "君"], "answer": 0, "explain": "「牛群」的「群」指聚在一起的一大群。", "type": "課文"}, {"q": "火紅的太陽也滾著火倫子回家了，", "options": ["輪", "倫", "論", "淪"], "answer": 0, "explain": "「輪子」的「輪」是車字旁。", "type": "課文"}, {"q": "當街燈亮起來向村裝道過晚安，", "options": ["莊", "裝", "妝", "樁"], "answer": 0, "explain": "「村莊」的「莊」是草字頭。", "type": "課文"}, {"q": "夏天的夜就[經]輕地來了。", "options": ["輕", "經", "徑", "勁"], "answer": 0, "explain": "「輕輕地」形容動作很輕，是車字旁。", "type": "課文"}, {"q": "來了！來了！從山波上輕輕地爬下來了。", "options": ["坡", "波", "玻", "披"], "answer": 0, "explain": "「山坡」是土地的斜面，所以是土字旁。", "type": "課文"}, {"q": "來了！來了！從椰子樹捎上輕輕地爬下來了。", "options": ["梢", "捎", "稍", "哨"], "answer": 0, "explain": "「樹梢」的「梢」是木字旁。", "type": "課文"}, {"q": "撤了滿天的珍珠和一枚又大又亮的銀幣。", "options": ["撒", "撤", "徹", "澈"], "answer": 0, "explain": "「撒」是散布出去；「撤」是撤退、收回。", "type": "課文"}, {"q": "美麗的夏夜呀！諒爽的夏夜呀！", "options": ["涼", "諒", "晾"], "answer": 0, "explain": "「涼爽」是溫度的感受，用水字旁的「涼」。", "type": "課文"}, {"q": "小雞和小鴨們關在攔裡睡了。", "options": ["欄", "攔", "爛", "蘭"], "answer": 0, "explain": "「欄」是養家畜的圈欄，木字旁；「攔」是阻擋。", "type": "課文"}, {"q": "聽完了老祖母的固事，", "options": ["故", "固", "姑", "估"], "answer": 0, "explain": "「故事」的「故」是攵部。", "type": "課文"}, {"q": "小弟弟和小妹妹也闔上眼晴走向夢鄉了。", "options": ["睛", "晴", "清", "情"], "answer": 0, "explain": "「眼睛」的「睛」是目字旁；「晴」是晴天。", "type": "課文"}, {"q": "（小妹妹夢見她變做蝴蝶在大花圓裡忽東忽西地飛，", "options": ["園", "圓", "遠", "猿"], "answer": 0, "explain": "「花園」的「園」，外框裡面是「袁」。", "type": "課文"}, {"q": "小弟弟夢見他變做一條魚在籃色的大海裡游水。）", "options": ["藍", "籃", "濫", "檻"], "answer": 0, "explain": "「藍色」的「藍」是草字頭；「籃」是竹籃。", "type": "課文"}, {"q": "睡了，都睡了！朦朧地，山蠻靜靜地睡了！", "options": ["巒", "蠻", "戀", "彎"], "answer": 0, "explain": "「山巒」指連綿的山。", "type": "課文"}, {"q": "朦籠地，田野靜靜地睡了！", "options": ["朧", "籠", "攏", "嚨"], "answer": 0, "explain": "「朦朧」兩個字都是月字旁。", "type": "課文"}, {"q": "只有窗外瓜駕上的南瓜還醒著，", "options": ["架", "駕", "嫁", "價"], "answer": 0, "explain": "「瓜架」是木頭搭的架子；「駕」是駕車。", "type": "課文"}, {"q": "伸長了藤漫輕輕地往屋頂上爬。", "options": ["蔓", "漫", "慢", "幔"], "answer": 0, "explain": "「藤蔓」是草字頭。", "type": "課文"}, {"q": "只有錄色的小河還醒著，", "options": ["綠", "錄", "祿", "碌"], "answer": 0, "explain": "「綠色」的「綠」是糸字旁。", "type": "課文"}, {"q": "低聲地歌唱著留過彎彎的小橋。", "options": ["溜", "留", "榴", "瘤"], "answer": 0, "explain": "「溜」是滑行、悄悄走過，水字旁。", "type": "課文"}, {"q": "只有夜風還醒著，從竹林裡泡出來，", "options": ["跑", "泡", "炮", "抱"], "answer": 0, "explain": "「跑」是用腳奔跑，足字旁。", "type": "課文"}, {"q": "跟著提燈的瑩火蟲，", "options": ["螢", "瑩", "營", "熒"], "answer": 0, "explain": "「螢火蟲」的「螢」下面是「虫」。", "type": "課文"}, {"q": "在美麗的夏夜裡愉說地旅行。", "options": ["悅", "說", "閱", "銳"], "answer": 0, "explain": "「愉悅」的「悅」是心字旁，表示心情。", "type": "課文"}, {"q": "愉悅：考完試後，大家都帶著愉悅的心晴去郊遊。", "options": ["情", "晴", "睛", "請"], "answer": 0, "explain": "「心情」的「情」是心字旁。", "type": "造句"}, {"q": "朦朧：清晨的山谷龍罩在一片朦朧的霧氣中。", "options": ["籠", "龍", "聾", "隆"], "answer": 0, "explain": "「籠罩」的「籠」是竹字頭。", "type": "造句"}, {"q": "輕輕：媽媽輕輕地幫寶寶概上被子，怕把他吵醒。", "options": ["蓋", "概", "丐", "溉"], "answer": 0, "explain": "「蓋被子」的「蓋」是草字頭。", "type": "造句"}, {"q": "告別：畢業典禮上，我們依依不舍地告別了老師。", "options": ["捨", "舍", "拾"], "answer": 0, "explain": "「依依不捨」的「捨」是手字旁，表示放下。", "type": "造句"}, {"q": "朦朧：[明亮清楚]的樣子。", "options": ["模糊不清", "明亮清楚", "寒冷潮濕"], "answer": 0, "explain": "「朦朧」是模糊、看不清楚的樣子。", "type": "注釋"}, {"q": "闔上：[打開]。", "options": ["合上、閉上", "打開", "揉一揉"], "answer": 0, "explain": "「闔」是關閉，「闔上眼睛」就是閉上眼睛。", "type": "注釋"}, {"q": "山巒：[山谷中的河流]。", "options": ["連綿的山", "山谷中的河流", "山上的樹"], "answer": 0, "explain": "「巒」是連綿的山。", "type": "注釋"}, {"q": "夢鄉：指[夢中的故鄉]。", "options": ["熟睡的狀態", "夢中的故鄉", "做惡夢"], "answer": 0, "explain": "「走向夢鄉」是指進入熟睡。", "type": "注釋"}, {"q": "愉悅：[生氣、不高興]。", "options": ["快樂、喜悅", "生氣、不高興", "緊張、害怕"], "answer": 0, "explain": "「愉悅」是快樂的意思。", "type": "注釋"}, {"q": "藤蔓：[用藤編成的籃子]。", "options": ["植物細長的莖", "用藤編成的籃子", "蔓延的火"], "answer": 0, "explain": "「藤蔓」是爬藤植物細長的莖。", "type": "注釋"}, {"q": "溜過：[偷偷看過]。", "options": ["輕快地滑過", "偷偷看過", "停下來"], "answer": 0, "explain": "「溜」是滑行，小河「溜過」小橋是輕快地流過。", "type": "注釋"}, {"q": "樹梢：[樹的根部]。", "options": ["樹枝的末端", "樹的根部", "樹幹的中間"], "answer": 0, "explain": "「梢」是樹枝的末端。", "type": "注釋"}]}, {"name": "翰林八上 張釋之執法", "questions": [{"q": "庭尉", "options": ["廷", "庭", "挺", "蜓"], "answer": 0, "explain": "「廷尉」是官名，朝廷的「廷」沒有广字頭。", "type": "圈詞"}, {"q": "乘與", "options": ["輿", "與", "譽", "舉"], "answer": 0, "explain": "「乘輿」指天子的車駕，「輿」是車子。", "type": "圈詞"}, {"q": "犯畢", "options": ["蹕", "畢", "嗶", "篳"], "answer": 0, "explain": "「蹕」是帝王出行時清道禁止通行，足字旁。", "type": "圈詞"}, {"q": "伐金", "options": ["罰", "伐", "閥", "筏"], "answer": 0, "explain": "「罰金」是處罰繳錢。", "type": "圈詞"}, {"q": "揉和", "options": ["柔", "揉", "蹂", "糅"], "answer": 0, "explain": "「柔和」指溫順，「柔」沒有手字旁。", "type": "圈詞"}, {"q": "手足無錯", "options": ["措", "錯", "借", "惜"], "answer": 0, "explain": "「措」是安放，手字旁。", "type": "圈詞"}, {"q": "熱法", "options": ["執", "熱", "勢", "摯"], "answer": 0, "explain": "「執法」的「執」是拿著、施行。", "type": "圈詞"}, {"q": "階下", "options": ["陛", "階", "批", "砒"], "answer": 0, "explain": "「陛下」是對皇帝的尊稱。", "type": "圈詞"}, {"q": "釋之為庭尉。", "options": ["廷", "庭", "挺", "蜓"], "answer": 0, "explain": "「廷尉」的「廷」是朝廷的廷。", "type": "課文"}, {"q": "上行出中渭橋，有一人從橋下走出，乘與馬驚。", "options": ["輿", "與", "譽", "舉"], "answer": 0, "explain": "「乘輿」指天子的車駕。", "type": "課文"}, {"q": "於是使騎捕，囑之廷尉。", "options": ["屬", "囑", "矚", "蜀"], "answer": 0, "explain": "「屬」在這裡是交付的意思。", "type": "課文"}, {"q": "釋之冶問。", "options": ["治", "冶", "怡", "始"], "answer": 0, "explain": "「治問」是審問，水字旁的「治」。", "type": "課文"}, {"q": "曰：「縣人來，聞畢，匿橋下。", "options": ["蹕", "畢", "嗶", "篳"], "answer": 0, "explain": "「蹕」是清道禁止通行，足字旁。", "type": "課文"}, {"q": "久之，以為行己過，即出，見乘輿車騎即走。」", "options": ["已", "己", "巳"], "answer": 0, "explain": "「已」是已經，開口一半；「己」是自己。", "type": "課文"}, {"q": "廷尉湊當，一人犯蹕，當罰金。", "options": ["奏", "湊", "揍", "秦"], "answer": 0, "explain": "「奏」是向皇帝報告。", "type": "課文"}, {"q": "文帝怒曰：「此人親警吾馬；", "options": ["驚", "警", "敬", "擎"], "answer": 0, "explain": "「驚」是馬受到驚嚇，下面是「馬」。", "type": "課文"}, {"q": "吾馬懶柔和，令他馬，固不敗傷我乎？", "options": ["賴", "懶", "瀨", "籟"], "answer": 0, "explain": "「賴」是幸虧、依靠。", "type": "課文"}, {"q": "而廷尉乃當之伐金。」", "options": ["罰", "伐", "閥", "筏"], "answer": 0, "explain": "「罰金」是處罰繳錢。", "type": "課文"}, {"q": "釋之曰：「法者，天子所與天下公供也。", "options": ["共", "供", "拱", "恭"], "answer": 0, "explain": "「公共」是共同遵守。", "type": "課文"}, {"q": "今法如此而更重之，是法不訊於民也。", "options": ["信", "訊", "迅", "汛"], "answer": 0, "explain": "「不信於民」是不能取信於人民。", "type": "課文"}, {"q": "且方其時，上使立株之則已。", "options": ["誅", "株", "珠", "殊"], "answer": 0, "explain": "「誅」是殺，言字旁。", "type": "課文"}, {"q": "今即下廷尉，廷尉，天下之平也，", "options": ["既", "即", "暨", "概"], "answer": 0, "explain": "「既」是已經；「即」是就。", "type": "課文"}, {"q": "一傾而天下用法皆為輕重，民安所錯其手足？", "options": ["措", "錯", "借", "惜"], "answer": 0, "explain": "「措」是安放，手字旁。", "type": "課文"}, {"q": "唯階下察之。」良久，上曰：「廷尉當是也。」", "options": ["陛", "階", "批", "砒"], "answer": 0, "explain": "「陛下」是對皇帝的尊稱。", "type": "課文"}, {"q": "廷尉：[皇帝的侍衛]。", "options": ["官名，掌管刑獄", "皇帝的侍衛", "宮廷的廚師"], "answer": 0, "explain": "廷尉是漢代掌管刑獄的官。", "type": "注釋"}, {"q": "乘輿：[百姓坐的車]。", "options": ["天子所乘坐的車子", "百姓坐的車", "運貨的馬車"], "answer": 0, "explain": "「乘輿」指天子的車駕，也代指天子。", "type": "注釋"}, {"q": "蹕：[跛著腳走路]。", "options": ["帝王出行時，清道禁止通行", "跛著腳走路", "馬的叫聲"], "answer": 0, "explain": "「蹕」是帝王出行時清道、禁止行人通行。", "type": "注釋"}, {"q": "屬：[屬於]。", "options": ["交付", "屬於", "親屬"], "answer": 0, "explain": "「屬之廷尉」是交給廷尉處理。", "type": "注釋"}, {"q": "奏當：[演奏音樂]。", "options": ["向皇帝報告判決", "演奏音樂", "應當上奏"], "answer": 0, "explain": "「奏」是向皇帝報告，「當」是判罪。", "type": "注釋"}, {"q": "賴：[耍賴]。", "options": ["幸虧", "耍賴", "責怪"], "answer": 0, "explain": "「吾馬賴柔和」是幸虧我的馬溫馴。", "type": "注釋"}, {"q": "固：[堅固]。", "options": ["豈、難道", "堅固", "固定"], "answer": 0, "explain": "「固不敗傷我乎」是難道不會摔傷我嗎。", "type": "注釋"}, {"q": "措：[錯誤]。", "options": ["安放", "錯誤", "措施"], "answer": 0, "explain": "「民安所措其手足」是人民的手腳要放在哪裡。", "type": "注釋"}, {"q": "傾：[倒塌]。", "options": ["偏斜，指不公正", "倒塌", "傾聽"], "answer": 0, "explain": "「一傾」是一有偏差、不公正。", "type": "注釋"}, {"q": "良久：[良好的時候]。", "options": ["很久", "良好的時候", "馬上"], "answer": 0, "explain": "「良久」是過了很久。", "type": "注釋"}, {"q": "誅：[責罵]。", "options": ["殺", "責罵", "驅逐"], "answer": 0, "explain": "「誅」是殺。", "type": "注釋"}, {"q": "走：[慢慢走路]。", "options": ["跑", "慢慢走路", "離開"], "answer": 0, "explain": "古文的「走」是跑。", "type": "注釋"}, {"q": "釋之[認為]廷尉。文帝出巡經過中渭橋，有一個人從橋下跑出來，驚嚇到文帝的車馬。", "options": ["擔任", "認為", "幫助"], "answer": 0, "explain": "「為」在這裡是擔任。", "type": "翻譯", "src": "釋之為廷尉。上行出中渭橋，有一人從橋下走出，乘輿馬驚。"}, {"q": "釋之擔任廷尉。文帝出巡經過中渭橋，有一個人從橋下跑出來，驚嚇到文帝的[士兵]。", "options": ["車馬", "士兵", "隨從"], "answer": 0, "explain": "「乘輿」是天子的車駕。", "type": "翻譯", "src": "釋之為廷尉。上行出中渭橋，有一人從橋下走出，乘輿馬驚。"}, {"q": "文帝便派遣[騎馬]加以逮捕，交給廷尉治罪。釋之審問那個人。", "options": ["騎兵", "騎馬", "馬車"], "answer": 0, "explain": "「騎」在這裡指騎兵。", "type": "翻譯", "src": "於是使騎捕，屬之廷尉。釋之治問。"}, {"q": "文帝便派遣騎兵加以逮捕，[囑咐]廷尉治罪。釋之審問那個人。", "options": ["交給", "囑咐", "屬於"], "answer": 0, "explain": "「屬」是交付。", "type": "翻譯", "src": "於是使騎捕，屬之廷尉。釋之治問。"}, {"q": "那人說：「我是[縣長派]來的人，聽說皇上出巡，禁止通行，便躲在橋下。", "options": ["從長安縣", "縣長派", "鄉下"], "answer": 0, "explain": "「縣人」是長安縣的人。", "type": "翻譯", "src": "曰：「縣人來，聞蹕，匿橋下。"}, {"q": "那人說：「我是從長安縣來的人，聽說[有馬車經過]，便躲在橋下。", "options": ["皇上出巡，禁止通行", "有馬車經過", "有人在打架"], "answer": 0, "explain": "「蹕」是帝王出行時禁止通行。", "type": "翻譯", "src": "曰：「縣人來，聞蹕，匿橋下。"}, {"q": "過了很久，以為[自己的行為]已經通過了，就出來，看到皇上的車駕，便立刻跑開。」", "options": ["出巡的隊伍", "自己的行為", "路上的行人"], "answer": 0, "explain": "「行」指出巡的隊伍。", "type": "翻譯", "src": "久之，以為行已過，即出，見乘輿車騎即走。」"}, {"q": "過了很久，以為出巡的隊伍已經通過了，就出來，看到皇上的車駕，便立刻[走過去]。」", "options": ["跑開", "走過去", "停下來"], "answer": 0, "explain": "古文的「走」是跑。", "type": "翻譯", "src": "久之，以為行已過，即出，見乘輿車騎即走。」"}, {"q": "廷尉向文帝[演奏樂曲]：僅是一個人觸犯禁止通行的命令，應該判以罰金。", "options": ["報告他的判決", "演奏樂曲", "請求加重處罰"], "answer": 0, "explain": "「奏當」是向皇帝報告判決。", "type": "翻譯", "src": "廷尉奏當，一人犯蹕，當罰金。"}, {"q": "廷尉向文帝報告他的判決：僅是一個人觸犯禁止通行的命令，應該[獎賞金錢]。", "options": ["判以罰金", "獎賞金錢", "判處死刑"], "answer": 0, "explain": "「當罰金」是判處罰金。", "type": "翻譯", "src": "廷尉奏當，一人犯蹕，當罰金。"}, {"q": "文帝很[開心]地說：「這個人驚動了我的車馬，幸虧我的馬溫馴柔和，", "options": ["生氣", "開心", "害怕"], "answer": 0, "explain": "「怒」是生氣。", "type": "翻譯", "src": "文帝怒曰：「此人親驚吾馬；吾馬賴柔和，"}, {"q": "文帝很生氣地說：「這個人驚動了我的車馬，[依賴]我的馬溫馴柔和，", "options": ["幸虧", "依賴", "責怪"], "answer": 0, "explain": "「賴」是幸虧。", "type": "翻譯", "src": "文帝怒曰：「此人親驚吾馬；吾馬賴柔和，"}, {"q": "[命令]其他的馬，豈不就摔傷了我嗎？但廷尉你居然只判他罰金！」", "options": ["假使是", "命令", "叫來"], "answer": 0, "explain": "「令」在這裡是假使。", "type": "翻譯", "src": "令他馬，固不敗傷我乎？而廷尉乃當之罰金。」"}, {"q": "假使是其他的馬，豈不就[打敗]了我嗎？但廷尉你居然只判他罰金！」", "options": ["摔傷", "打敗", "嚇壞"], "answer": 0, "explain": "「敗傷」是摔傷。", "type": "翻譯", "src": "令他馬，固不敗傷我乎？而廷尉乃當之罰金。」"}, {"q": "釋之說：「法令是天子[一個人說了算]的。", "options": ["要跟天下人共同遵守", "一個人說了算", "用來懲罰百姓"], "answer": 0, "explain": "「與天下公共」是和天下人共同遵守。", "type": "翻譯", "src": "釋之曰：「法者，天子所與天下公共也。"}, {"q": "現在法令規定如此而皇上要[更改]處罰，這樣法令就不能取信於民了。", "options": ["加重", "更改", "減輕"], "answer": 0, "explain": "「更重之」是加重處罰。", "type": "翻譯", "src": "今法如此而更重之，是法不信於民也。"}, {"q": "現在法令規定如此而皇上要加重處罰，這樣法令就不能[寄信給人民]了。", "options": ["取信於民", "寄信給人民", "保護人民"], "answer": 0, "explain": "「不信於民」是不能取信於人民。", "type": "翻譯", "src": "今法如此而更重之，是法不信於民也。"}, {"q": "況且當這個人驚動皇上的車馬時，皇上假使立刻[責罵了]他也就算了。", "options": ["殺了", "責罵了", "放了"], "answer": 0, "explain": "「誅」是殺。", "type": "翻譯", "src": "且方其時，上使立誅之則已。"}, {"q": "況且當這個人驚動皇上的車馬時，皇上[派人]立刻殺了他也就算了。", "options": ["假使", "派人", "命令"], "answer": 0, "explain": "「使」在這裡是假使。", "type": "翻譯", "src": "且方其時，上使立誅之則已。"}, {"q": "現在既然交下來給廷尉治罪，廷尉是天下[最平坦的地方]，只要一有偏差，天下執行法律的官員都將因此而徇私地減輕或加重，", "options": ["執法的標準", "最平坦的地方", "最大的官"], "answer": 0, "explain": "「平」是公平的標準。", "type": "翻譯", "src": "今既下廷尉，廷尉，天下之平也，一傾而天下用法皆為輕重，"}, {"q": "現在既然交下來給廷尉治罪，廷尉是天下執法的標準，只要一有[傾倒]，天下執行法律的官員都將因此而徇私地減輕或加重，", "options": ["偏差", "傾倒", "危險"], "answer": 0, "explain": "「傾」是偏斜、不公正。", "type": "翻譯", "src": "今既下廷尉，廷尉，天下之平也，一傾而天下用法皆為輕重，"}, {"q": "這樣叫人民[手腳要放在哪裡]呢？希望皇上明察。」", "options": ["要如何做才好", "手腳要放在哪裡", "要去哪裡住"], "answer": 0, "explain": "「措手足」引申為不知如何是好。", "type": "翻譯", "src": "民安所措其手足？唯陛下察之。」"}, {"q": "這樣叫人民要如何做才好呢？希望皇上[去檢查]。」", "options": ["明察", "去檢查", "原諒"], "answer": 0, "explain": "「察」是明察、仔細考慮。", "type": "翻譯", "src": "民安所措其手足？唯陛下察之。」"}, {"q": "[良好的時候]，文帝才說：「廷尉的判決是正確的。」", "options": ["過了很久", "良好的時候", "馬上"], "answer": 0, "explain": "「良久」是很久。", "type": "翻譯", "src": "良久，上曰：「廷尉當是也。」"}, {"q": "過了很久，文帝才說：「廷尉[應當]是正確的。」", "options": ["的判決", "應當", "的官位"], "answer": 0, "explain": "「當」是判決。", "type": "翻譯", "src": "良久，上曰：「廷尉當是也。」"}, {"q": "執法：警察執法工正，不會因為對方的身分而特別通融。", "options": ["公", "工", "功", "攻"], "answer": 0, "explain": "「公正」的「公」。", "type": "造句"}, {"q": "良久：他望著窗外沉思良久，才[暖]緩開口。", "options": ["緩", "暖", "援", "媛"], "answer": 0, "explain": "「緩緩」是慢慢地，糸字旁。", "type": "造句"}, {"q": "良久：他望著窗外沉思良久，才緩[暖]開口。", "options": ["緩", "暖", "援", "媛"], "answer": 0, "explain": "「緩緩」是慢慢地，糸字旁。", "type": "造句"}, {"q": "公共：在公共場所請保持安靜，不要大聲暄嘩。", "options": ["喧", "暄", "宣", "渲"], "answer": 0, "explain": "「喧嘩」是口字旁。", "type": "造句"}]}]}]};
+
+const HUB = window.QBank && QBank.cached();
+let BANK = (HUB && HUB.subjects.length) ? HUB : DEFAULT_BANK;
+/* ================= 版本／年級／課次 與 本機題庫 ================= */
+const GRADES=['七上','七下','八上','八下','九上','九下'];
+const VERS=['康軒','翰林','南一'];
+function parseName(n){
+  const m=String(n).match(/^\s*(\S+?)\s*(七上|七下|八上|八下|九上|九下)\s*(?:第\s*(\d+)\s*課)?\s*(.*)$/);
+  return m ? { ver:m[1], grade:m[2], num:m[3]?+m[3]:null, title:m[4].trim() } : { ver:'', grade:'', num:null, title:String(n) };
+}
+function makeName(v,g,n,t){ return [v, g, n?`第${String(n).padStart(2,'0')}課`:'', t].filter(Boolean).join(' '); }
+function lessonKey(l){ const p=parseName(l.name); return [VERS.includes(p.ver)?VERS.indexOf(p.ver):9, p.ver, GRADES.includes(p.grade)?GRADES.indexOf(p.grade):9, p.num??999, p.title]; }
+function cmpKey(a,b){ for(let i=0;i<a.length;i++){ if(a[i]<b[i]) return -1; if(a[i]>b[i]) return 1; } return 0; }
+function loadLocal(){ const d={ version:2, subjects:[], hide:[] }; try{ return Object.assign(d, JSON.parse(localStorage.getItem('qqz_local')||'{}')); }catch(e){ return d; } }
+function saveLocal(L){ try{ localStorage.setItem('qqz_local', JSON.stringify(L)); }catch(e){ toast('儲存失敗：瀏覽器空間不足或不允許儲存'); } }
+const BASE = BANK;   // 共用題庫（有的話）或網頁內建題庫
+function mergeBank(){
+  const L=loadLocal(), out={ version:2, subjects:[] }, hide=new Set(L.hide||[]);
+  const add=(sn,les,src)=>{
+    let s=out.subjects.find(x=>x.name===sn); if(!s){ s={ name:sn, lessons:[] }; out.subjects.push(s); }
+    const v={ name:les.name, questions:les.questions||[], _src:src };
+    const i=s.lessons.findIndex(x=>x.name===les.name); if(i>=0) s.lessons[i]=v; else s.lessons.push(v);
+  };
+  BASE.subjects.forEach(s=>(s.lessons||[]).forEach(l=>{ if(!hide.has(s.name+'|'+l.name)) add(s.name, l, BASE===DEFAULT_BANK?'內建':'共用'); }));
+  (L.subjects||[]).forEach(s=>(s.lessons||[]).forEach(l=>add(s.name, l, '本機')));
+  out.subjects.forEach(s=>s.lessons.sort((a,b)=>cmpKey(lessonKey(a),lessonKey(b))));
+  out.subjects = out.subjects.filter(s=>s.lessons.length);
+  return out;
+}
+BANK = mergeBank();
+
+
+/* ================= 注音（依教育部《重編國語辭典修訂本》讀音） ================= */
+const ZY = {"媽":"ㄇㄚ","一":"ㄧ","上":"ㄕㄤˋ","下":"ㄒㄧㄚˋ","不":"ㄅㄨˋ","且":"ㄑㄧㄝˇ","中":"ㄓㄨㄥ","乃":"ㄋㄞˇ","久":"ㄐㄧㄡˇ","之":"ㄓ","乎":"ㄏㄨ","乘":"ㄔㄥˊ","也":"ㄧㄝˇ","了":"˙ㄌㄜ","事":"ㄕˋ","交":"ㄐㄧㄠ","亮":"ㄌㄧㄤˋ","人":"ㄖㄣˊ","今":"ㄐㄧㄣ","他":"ㄊㄚ","令":"ㄌㄧㄥˋ","以":"ㄧˇ","任":"ㄖㄣˋ","伍":"ㄨˇ","伸":"ㄕㄣ","但":"ㄉㄢˋ","低":"ㄉㄧ","何":"ㄏㄜˊ","你":"ㄋㄧˇ","使":"ㄕˇ","來":"ㄌㄞˊ","依":"ㄧ","便":"ㄅㄧㄢˋ","保":"ㄅㄠˇ","信":"ㄒㄧㄣˋ","個":"ㄍㄜˋ","們":"˙ㄇㄣ","假":"ㄐㄧㄚˇ","偏":"ㄆㄧㄢ","做":"ㄗㄨㄛˋ","傷":"ㄕㄤ","傾":"ㄑㄧㄥ","僅":"ㄐㄧㄣˇ","公":"ㄍㄨㄥ","共":"ㄍㄨㄥˋ","兵":"ㄅㄧㄥ","其":"ㄑㄧˊ","典":"ㄉㄧㄢˇ","出":"ㄔㄨ","分":"ㄈㄣˋ","刑":"ㄒㄧㄥˊ","判":"ㄆㄢˋ","別":"ㄅㄧㄝˊ","到":"ㄉㄠˋ","刻":"ㄎㄜˋ","則":"ㄗㄜˊ","加":"ㄐㄧㄚ","動":"ㄉㄨㄥˋ","匿":"ㄋㄧˋ","南":"ㄋㄢˊ","即":"ㄐㄧˊ","去":"ㄑㄩˋ","又":"ㄧㄡˋ","取":"ㄑㄩˇ","口":"ㄎㄡˇ","只":"ㄓˇ","叫":"ㄐㄧㄠˋ","合":"ㄏㄜˊ","同":"ㄊㄨㄥˊ","名":"ㄇㄧㄥˊ","向":"ㄒㄧㄤˋ","吵":"ㄔㄠˇ","吾":"ㄨˊ","呀":"˙ㄧㄚ","告":"ㄍㄠˋ","呢":"˙ㄋㄜ","命":"ㄇㄧㄥˋ","和":"ㄏㄜˊ","唯":"ㄨㄟˊ","唱":"ㄔㄤˋ","問":"ㄨㄣˋ","喜":"ㄒㄧˇ","喧":"ㄒㄩㄢ","嗎":"˙ㄇㄚ","嘩":"ㄏㄨㄚˊ","嚇":"ㄒㄧㄚˋ","回":"ㄏㄨㄟˊ","因":"ㄧㄣ","固":"ㄍㄨˋ","園":"ㄩㄢˊ","在":"ㄗㄞˋ","地":"˙ㄉㄜ","坐":"ㄗㄨㄛˋ","坡":"ㄆㄛ","執":"ㄓˊ","報":"ㄅㄠˋ","場":"ㄔㄤˇ","夏":"ㄒㄧㄚˋ","外":"ㄨㄞˋ","夜":"ㄧㄝˋ","夢":"ㄇㄥˋ","大":"ㄉㄚˋ","天":"ㄊㄧㄢ","太":"ㄊㄞˋ","奏":"ㄗㄡˋ","她":"ㄊㄚ","好":"ㄏㄠˇ","如":"ㄖㄨˊ","妹":"ㄇㄟˋ","子":"˙ㄗ","守":"ㄕㄡˇ","安":"ㄢ","完":"ㄨㄢˊ","官":"ㄍㄨㄢ","定":"ㄉㄧㄥˋ","家":"ㄐㄧㄚ","察":"ㄔㄚˊ","審":"ㄕㄣˇ","寶":"ㄅㄠˇ","尉":"ㄨㄟˋ","對":"ㄉㄨㄟˋ","小":"ㄒㄧㄠˇ","就":"ㄐㄧㄡˋ","居":"ㄐㄩ","屋":"ㄨ","屬":"ㄕㄨˇ","山":"ㄕㄢ","巒":"ㄌㄨㄢˊ","巡":"ㄒㄩㄣˊ","已":"ㄧˇ","希":"ㄒㄧ","帝":"ㄉㄧˋ","師":"ㄕ","帶":"ㄉㄞˋ","幣":"ㄅㄧˋ","幫":"ㄅㄤ","平":"ㄆㄧㄥˊ","幸":"ㄒㄧㄥˋ","廷":"ㄊㄧㄥˊ","弟":"ㄉㄧˋ","彎":"ㄨㄢ","往":"ㄨㄤˇ","很":"ㄏㄣˇ","後":"ㄏㄡˋ","從":"ㄘㄨㄥˊ","心":"ㄒㄧㄣ","快":"ㄎㄨㄞˋ","忽":"ㄏㄨ","怒":"ㄋㄨˋ","怕":"ㄆㄚˋ","思":"ㄙ","悅":"ㄩㄝˋ","情":"ㄑㄧㄥˊ","愉":"ㄩˊ","態":"ㄊㄞˋ","應":"ㄧㄥ","我":"ㄨㄛˇ","所":"ㄙㄨㄛˇ","手":"ㄕㄡˇ","才":"ㄘㄞˊ","把":"ㄅㄚˇ","持":"ㄔˊ","指":"ㄓˇ","捕":"ㄅㄨˇ","捨":"ㄕㄜˇ","掌":"ㄓㄤˇ","措":"ㄘㄨㄛˋ","提":"ㄊㄧˊ","摔":"ㄕㄨㄞ","撒":"ㄙㄚˇ","擔":"ㄉㄢ","放":"ㄈㄤˋ","故":"ㄍㄨˋ","敗":"ㄅㄞˋ","文":"ㄨㄣˊ","斜":"ㄒㄧㄝˊ","方":"ㄈㄤ","於":"ㄩˊ","旅":"ㄌㄩˇ","既":"ㄐㄧˋ","明":"ㄇㄧㄥˊ","是":"ㄕˋ","時":"ㄕˊ","晚":"ㄨㄢˇ","晨":"ㄔㄣˊ","暖":"ㄋㄨㄢˇ","曰":"ㄩㄝ","更":"ㄍㄥˋ","會":"ㄏㄨㄟˋ","有":"ㄧㄡˇ","望":"ㄨㄤˋ","朦":"ㄇㄥˊ","朧":"ㄌㄨㄥˊ","朵":"ㄉㄨㄛˇ","村":"ㄘㄨㄣ","東":"ㄉㄨㄥ","林":"ㄌㄧㄣˊ","枚":"ㄇㄟˊ","架":"ㄐㄧㄚˋ","柔":"ㄖㄡˊ","條":"ㄊㄧㄠˊ","梢":"ㄕㄠ","椰":"ㄧㄝˊ","楚":"ㄔㄨˇ","業":"ㄧㄝˋ","樂":"ㄌㄜˋ","模":"ㄇㄛˊ","樣":"ㄧㄤˋ","樹":"ㄕㄨˋ","橋":"ㄑㄧㄠˊ","欄":"ㄌㄢˊ","歌":"ㄍㄜ","止":"ㄓˇ","正":"ㄓㄥˋ","此":"ㄘˇ","殺":"ㄕㄚ","母":"ㄇㄨˇ","民":"ㄇㄧㄣˊ","氣":"ㄑㄧˋ","水":"ㄕㄨㄟˇ","決":"ㄐㄩㄝˊ","沉":"ㄔㄣˊ","河":"ㄏㄜˊ","治":"ㄓˋ","況":"ㄎㄨㄤˋ","法":"ㄈㄚˇ","派":"ㄆㄞˋ","海":"ㄏㄞˇ","涼":"ㄌㄧㄤˊ","清":"ㄑㄧㄥ","渭":"ㄨㄟˋ","游":"ㄧㄡˊ","溜":"ㄌㄧㄡ","溫":"ㄨㄣ","滾":"ㄍㄨㄣˇ","滿":"ㄇㄢˇ","火":"ㄏㄨㄛˇ","為":"ㄨㄟˊ","無":"ㄨˊ","然":"ㄖㄢˊ","熟":"ㄕㄡˊ","燈":"ㄉㄥ","爬":"ㄆㄚˊ","爽":"ㄕㄨㄤˇ","片":"ㄆㄧㄢˋ","牛":"ㄋㄧㄡˊ","特":"ㄊㄜˋ","犯":"ㄈㄢˋ","狀":"ㄓㄨㄤˋ","獄":"ㄩˋ","王":"ㄨㄤˊ","珍":"ㄓㄣ","珠":"ㄓㄨ","現":"ㄒㄧㄢˋ","瓜":"ㄍㄨㄚ","生":"ㄕㄥ","用":"ㄩㄥˋ","田":"ㄊㄧㄢˊ","畢":"ㄅㄧˋ","當":"ㄉㄤ","的":"˙ㄉㄜ","皆":"ㄐㄧㄝ","皇":"ㄏㄨㄤˊ","看":"ㄎㄢˋ","眼":"ㄧㄢˇ","睛":"ㄐㄧㄥ","睡":"ㄕㄨㄟˋ","祖":"ㄗㄨˇ","禁":"ㄐㄧㄣˋ","禮":"ㄌㄧˇ","窗":"ㄔㄨㄤ","立":"ㄌㄧˋ","竹":"ㄓㄨˊ","算":"ㄙㄨㄢˋ","管":"ㄍㄨㄢˇ","籠":"ㄌㄨㄥˊ","糊":"ㄏㄨˊ","糖":"ㄊㄤˊ","紅":"ㄏㄨㄥˊ","給":"ㄍㄟˇ","經":"ㄐㄧㄥ","綠":"ㄌㄩˋ","緩":"ㄏㄨㄢˇ","縣":"ㄒㄧㄢˋ","罩":"ㄓㄠˋ","罪":"ㄗㄨㄟˋ","置":"ㄓˋ","罰":"ㄈㄚˊ","羊":"ㄧㄤˊ","美":"ㄇㄟˇ","群":"ㄑㄩㄣˊ","老":"ㄌㄠˇ","考":"ㄎㄠˇ","者":"ㄓㄜˇ","而":"ㄦˊ","聞":"ㄨㄣˊ","聲":"ㄕㄥ","聽":"ㄊㄧㄥ","能":"ㄋㄥˊ","與":"ㄩˇ","良":"ㄌㄧㄤˊ","色":"ㄙㄜˋ","花":"ㄏㄨㄚ","莊":"ㄓㄨㄤ","著":"˙ㄓㄜ","蓋":"ㄍㄞˋ","蔓":"ㄇㄢˋ","藍":"ㄌㄢˊ","藤":"ㄊㄥˊ","處":"ㄔㄨˇ","虧":"ㄎㄨㄟ","蜂":"ㄈㄥ","蜜":"ㄇㄧˋ","蝴":"ㄏㄨˊ","蝶":"ㄉㄧㄝˊ","融":"ㄖㄨㄥˊ","螢":"ㄧㄥˊ","蟲":"ㄔㄨㄥˊ","行":"ㄒㄧㄥˊ","街":"ㄐㄧㄝ","被":"ㄅㄟˋ","裡":"ㄌㄧˇ","西":"ㄒㄧ","要":"ㄧㄠˋ","見":"ㄐㄧㄢˋ","規":"ㄍㄨㄟ","親":"ㄑㄧㄣ","觸":"ㄔㄨˋ","試":"ㄕˋ","該":"ㄍㄞ","誅":"ㄓㄨ","說":"ㄕㄨㄛ","請":"ㄑㄧㄥˇ","警":"ㄐㄧㄥˇ","變":"ㄅㄧㄢˋ","谷":"ㄍㄨˇ","豈":"ㄑㄧˇ","賴":"ㄌㄞˋ","走":"ㄗㄡˇ","起":"ㄑㄧˇ","足":"ㄗㄨˊ","跑":"ㄆㄠˇ","跟":"ㄍㄣ","蹕":"ㄅㄧˋ","身":"ㄕㄣ","躲":"ㄉㄨㄛˇ","車":"ㄔㄜ","輕":"ㄑㄧㄥ","輪":"ㄌㄨㄣˊ","輿":"ㄩˊ","這":"ㄓㄜˋ","通":"ㄊㄨㄥ","逮":"ㄉㄞˇ","遊":"ㄧㄡˊ","過":"ㄍㄨㄛˋ","道":"ㄉㄠˋ","遣":"ㄑㄧㄢˇ","遵":"ㄗㄨㄣ","還":"ㄏㄞˊ","那":"ㄋㄚˋ","郊":"ㄐㄧㄠ","都":"ㄉㄡ","鄉":"ㄒㄧㄤ","醒":"ㄒㄧㄥˇ","釋":"ㄕˋ","重":"ㄓㄨㄥˋ","野":"ㄧㄝˇ","金":"ㄐㄧㄣ","銀":"ㄧㄣˊ","長":"ㄔㄤˊ","閉":"ㄅㄧˋ","開":"ㄎㄞ","闔":"ㄏㄜˊ","關":"ㄍㄨㄢ","陛":"ㄅㄧˋ","陽":"ㄧㄤˊ","隊":"ㄉㄨㄟˋ","雞":"ㄐㄧ","霧":"ㄨˋ","靜":"ㄐㄧㄥˋ","靠":"ㄎㄠˋ","頂":"ㄉㄧㄥˇ","風":"ㄈㄥ","飛":"ㄈㄟ","馬":"ㄇㄚˇ","馴":"ㄒㄩㄣˊ","駕":"ㄐㄧㄚˋ","騎":"ㄑㄧˊ","驚":"ㄐㄧㄥ","魚":"ㄩˊ","鴨":"ㄧㄚ","麗":"ㄌㄧˋ","徇":"ㄒㄩㄣˋ","確":"ㄑㄩㄝˋ","減":"ㄐㄧㄢˇ","律":"ㄌㄩˋ","員":"ㄩㄢˊ","將":"ㄐㄧㄤ","私":"ㄙ","或":"ㄏㄨㄛˋ","標":"ㄅㄧㄠ","準":"ㄓㄨㄣˇ","差":"ㄔㄚ","付":"ㄈㄨˋ","位":"ㄨㄟˋ","住":"ㄓㄨˋ","侍":"ㄕˋ","倒":"ㄉㄠˇ","候":"ㄏㄡˋ","停":"ㄊㄧㄥˊ","偷":"ㄊㄡ","冷":"ㄌㄥˇ","助":"ㄓㄨˋ","危":"ㄨㄟˊ","原":"ㄩㄢˊ","咐":"˙ㄈㄨ","哪":"ㄋㄚˇ","囑":"ㄓㄨˇ","坦":"ㄊㄢˇ","堅":"ㄐㄧㄢ","塌":"ㄊㄚ","壞":"ㄏㄨㄞˋ","士":"ㄕˋ","姓":"ㄒㄧㄥˋ","宮":"ㄍㄨㄥ","害":"ㄏㄞˋ","寄":"ㄐㄧˋ","寒":"ㄏㄢˊ","己":"ㄐㄧˇ","幹":"ㄍㄢˋ","廚":"ㄔㄨˊ","延":"ㄧㄢˊ","張":"ㄓㄤ","怪":"ㄍㄨㄞˋ","惡":"ㄜˋ","慢":"ㄇㄢˋ","懲":"ㄔㄥˊ","成":"ㄔㄥˊ","打":"ㄉㄚˇ","揉":"ㄖㄡˊ","改":"ㄍㄞˇ","施":"ㄕ","曲":"ㄑㄩˇ","最":"ㄗㄨㄟˋ","末":"ㄇㄛˋ","枝":"ㄓ","查":"ㄔㄚˊ","根":"ㄍㄣ","植":"ㄓˊ","檢":"ㄐㄧㄢˇ","死":"ㄙˇ","求":"ㄑㄧㄡˊ","流":"ㄌㄧㄡˊ","滑":"ㄏㄨㄚˊ","演":"ㄧㄢˇ","潮":"ㄔㄠˊ","濕":"ㄕ","物":"ㄨˋ","獎":"ㄐㄧㄤˇ","百":"ㄅㄞˇ","端":"ㄉㄨㄢ","籃":"ㄌㄢˊ","細":"ㄒㄧˋ","綿":"ㄇㄧㄢˊ","緊":"ㄐㄧㄣˇ","編":"ㄅㄧㄢ","罵":"ㄇㄚˋ","耍":"ㄕㄨㄚˇ","腳":"ㄐㄧㄠˇ","自":"ㄗˋ","興":"ㄒㄧㄥˋ","莖":"ㄐㄧㄥ","衛":"ㄨㄟˋ","認":"ㄖㄣˋ","誤":"ㄨˋ","諒":"ㄌㄧㄤˋ","護":"ㄏㄨˋ","貨":"ㄏㄨㄛˋ","責":"ㄗㄜˊ","賞":"ㄕㄤˇ","跛":"ㄅㄛˇ","路":"ㄌㄨˋ","逐":"ㄓㄨˊ","連":"ㄌㄧㄢˊ","運":"ㄩㄣˋ","部":"ㄅㄨˋ","錢":"ㄑㄧㄢˊ","錯":"ㄘㄨㄛˋ","間":"ㄐㄧㄢ","隨":"ㄙㄨㄟˊ","險":"ㄒㄧㄢˇ","離":"ㄌㄧˊ","難":"ㄋㄢˊ","音":"ㄧㄣ","驅":"ㄑㄩ","高":"ㄍㄠ"};
+const ZY_WORD = {
+  '天子':['ㄊㄧㄢ','ㄗˇ'], '因為':['ㄧㄣ','ㄨㄟˋ'], '屬之':['ㄓㄨˇ','ㄓ'],
+  '回來':['ㄏㄨㄟˊ','˙ㄌㄞ'], '下來':['ㄒㄧㄚˋ','˙ㄌㄞ'], '出來':['ㄔㄨ','˙ㄌㄞ'], '起來':['˙ㄑㄧ','˙ㄌㄞ'],
+  '弟弟':['ㄉㄧˋ','˙ㄉㄧ'], '妹妹':['ㄇㄟˋ','˙ㄇㄟ'], '媽媽':['ㄇㄚ','˙ㄇㄚ'], '寶寶':['ㄅㄠˇ','˙ㄅㄠ'],
+  '這個':['ㄓㄜˋ','˙ㄍㄜ'], '那個':['ㄋㄚˋ','˙ㄍㄜ'], '清楚':['ㄑㄧㄥ','˙ㄔㄨ'], '籬笆':['ㄌㄧˊ','˙ㄅㄚ']
+};
+function zhuyinOf(text){
+  const chars=[...text];
+  const arr = chars.map(c => ZY[c] || '');
+  const s = chars.join('');
+  for (const w in ZY_WORD){
+    let i = s.indexOf(w);
+    while (i >= 0){ const k=[...s.slice(0,i)].length; ZY_WORD[w].forEach((z,j)=>arr[k+j]=z); i = s.indexOf(w, i+1); }
+  }
+  return arr;
+}
+function zyHTML(z){
+  if (!z) return '';
+  let neutral = false, tone = '';
+  if (z[0] === '˙'){ neutral = true; z = z.slice(1); }
+  if ('ˊˇˋ'.includes(z[z.length-1])){ tone = z[z.length-1]; z = z.slice(0,-1); }
+  const syms = [...z];
+  let h = neutral ? '<span class="nd">˙</span>' : '';
+  syms.forEach((s,i)=>{
+    h += `<span style="position:relative">${s}${(i===syms.length-1 && tone)?`<span class="tn" style="left:100%;top:${tone==='ˊ'?'-35%':'-20%'}">${tone}</span>`:''}</span>`;
+  });
+  return h;
+}
+
+/* ================= 題目解析 ================= */
+const TYPES = ['圈詞','課文','造句','翻譯','注釋'];
+const STACKS = { '改錯字':['圈詞','課文','造句'], '改注釋':['翻譯','注釋'] };
+const stackOf = tp => STACKS['改注釋'].includes(tp) ? '改注釋' : '改錯字';
+const PUNCT = '，。、！？；：「」『』（）—…,.!?;:()';
+function parseQ(raw){
+  if (!raw || typeof raw.q !== 'string' || !Array.isArray(raw.options)) return null;
+  const ans = Number(raw.answer);
+  if (raw.options.length < 2 || !(ans >= 0 && ans < raw.options.length)) return null;
+  const correct = String(raw.options[ans]).trim();
+  if (!correct) return null;
+  const wrongs = raw.options.filter((_,i)=>i!==ans).map(o=>String(o).trim()).filter(o=>o && o!==correct);
+  if (!wrongs.length) return null;
+  let q = raw.q.trim(), pos = -1, wrong = '';
+  const m = q.match(/\[([^\[\]]+)\]/u);
+  if (m){
+    if (!wrongs.includes(m[1])) return null;
+    pos = [...q.slice(0, m.index)].length; wrong = m[1];
+    q = q.slice(0, m.index) + m[1] + q.slice(m.index + m[0].length);
+  } else {
+    // 找出題目中出現的錯誤選項（較長的優先）；同一個錯誤選項出現兩次以上就無法判斷位置
+    for (const w of wrongs.slice().sort((a,b)=>b.length-a.length)){
+      const i = q.indexOf(w); if (i < 0) continue;
+      if (q.indexOf(w, i+1) >= 0) return null;
+      pos = [...q.slice(0,i)].length; wrong = w; break;
+    }
+  }
+  if (pos < 0) return null;
+  const chars = [...q], wl = [...wrong].length;
+  const rightText = chars.slice(0,pos).join('') + correct + chars.slice(pos+wl).join('');
+  let type = TYPES.includes(raw.type) ? raw.type : '';
+  if (!type){
+    const han = chars.filter(c=>!PUNCT.includes(c)).length;
+    if (han <= 4) type = '圈詞';
+    else if (/^[^：:]{1,6}[：:]/.test(q)) type = '注釋';
+    else type = '造句';
+  }
+  if (type === '翻譯' && !(raw.src||'').trim()) type = '造句';
+  const single = [...correct].length === 1 && wl === 1;
+  return { type, src:(raw.src||'').trim(), rightText, err:{ pos, rlen:[...correct].length, wrong, correct, single,
+           options: [correct, ...wrongs].slice(0,4), explain: raw.explain || '' } };
+}
+/* 正確內容相同的題目合併成一句，可有多個錯處 */
+function buildItems(raws){
+  const map = new Map(), out = [];
+  raws.forEach(r=>{
+    const p = parseQ(r); if (!p) return;
+    const key = p.type+'|'+p.rightText+'|'+p.src;
+    let it = map.get(key);
+    if (!it){ it = { type:p.type, src:p.src, rightText:p.rightText, errs:[] }; map.set(key,it); out.push(it); }
+    const e=p.err;
+    if (!it.errs.some(x=> e.pos < x.pos+x.rlen && x.pos < e.pos+e.rlen)) it.errs.push(e);
+  });
+  out.forEach(it=>it.errs.sort((a,b)=>a.pos-b.pos));
+  return out;
+}
+
+/* ================= 工具 ================= */
+const $ = id => document.getElementById(id);
+const rand = (a,b) => a + Math.random()*(b-a);
+const ri = (a,b) => Math.floor(rand(a,b+1));
+const pick = a => a[Math.floor(Math.random()*a.length)];
+const shuffle = a => { a = a.slice(); for (let i=a.length-1;i>0;i--){const j=Math.floor(Math.random()*(i+1));[a[i],a[j]]=[a[j],a[i]];} return a; };
+const esc = s => String(s).replace(/[&<>"]/g, c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
+function show(id){ ['home','game','result','tool'].forEach(s=>$(s).classList.toggle('hidden', s!==id)); $('teacherBtn').classList.toggle('hidden', id!=='home'); window.scrollTo(0,0); }
+let toastT;
+function toast(msg){ const t=$('toast'); t.textContent=msg; t.classList.remove('hidden'); t.style.opacity=1; clearTimeout(toastT); toastT=setTimeout(()=>{t.style.opacity=0;},1600); }
+
+/* ================= 聲音 ================= */
+let AC;
+function audio(){ if(!AC){ try{ AC = new (window.AudioContext||window.webkitAudioContext)(); }catch(e){} } if(AC && AC.state==='suspended') AC.resume(); return AC; }
+function strike(t0, f){
+  const ac = audio(); if(!ac) return;
+  [[1,0.5],[2.76,0.18],[5.4,0.08],[0.5,0.15]].forEach(([r,g])=>{
+    const o=ac.createOscillator(), v=ac.createGain();
+    o.type='sine'; o.frequency.value=f*r;
+    v.gain.setValueAtTime(0.0001,t0); v.gain.exponentialRampToValueAtTime(g*0.5,t0+0.01); v.gain.exponentialRampToValueAtTime(0.0001,t0+2.2/r**0.3);
+    o.connect(v).connect(ac.destination); o.start(t0); o.stop(t0+2.5);
+  });
+}
+function bell(){ const ac=audio(); if(!ac) return; const t=ac.currentTime+0.05; [659,523,587,392].forEach((f,i)=>strike(t+i*0.55,f)); }
+function tick(ok){ const ac=audio(); if(!ac) return; const o=ac.createOscillator(),v=ac.createGain(),t=ac.currentTime;
+  o.type= ok?'triangle':'square'; o.frequency.value= ok?880:180; v.gain.setValueAtTime(ok?0.15:0.05,t); v.gain.exponentialRampToValueAtTime(0.0001,t+0.18);
+  o.connect(v).connect(ac.destination); o.start(t); o.stop(t+0.2); }
+
+/* ================= 首頁 ================= */
+function typeSummary(items){
+  const c={}; items.forEach(i=>{ const k=stackOf(i.type); c[k]=(c[k]||0)+1; });
+  return Object.keys(STACKS).filter(k=>c[k]).map(k=>k+' '+c[k]).join('・');
+}
+function renderHome(){
+  const sel = $('subjectSel'); sel.innerHTML='';
+  BANK.subjects.forEach((s,i)=>{ const o=document.createElement('option'); o.value=i; o.textContent=s.name; sel.appendChild(o); });
+  const saved = +(sessionStorage.getItem('qqz_subj')||0);
+  sel.value = saved < BANK.subjects.length ? saved : 0;
+  renderFilters(); renderLessons();
+}
+function renderFilters(){
+  const s = BANK.subjects[+$('subjectSel').value]; const ps=(s?s.lessons:[]).map(l=>parseName(l.name));
+  const fs=(sel,opts)=>{ const v=sel.value; sel.innerHTML=''; opts.forEach(([a,b])=>{ const o=document.createElement('option'); o.value=a; o.textContent=b; sel.appendChild(o); }); if([...sel.options].some(o=>o.value===v)) sel.value=v; };
+  fs($('verSel'), [['','全部版本'], ...[...new Set(ps.map(p=>p.ver).filter(Boolean))].map(v=>[v,v])]);
+  fs($('gradeSel'), [['','全部年級'], ...GRADES.filter(g=>ps.some(p=>p.grade===g)).map(g=>[g,g])]);
+}
+function renderLessons(){
+  const s = BANK.subjects[+$('subjectSel').value]; const box=$('lessonList'); box.innerHTML='';
+  if (!s) return;
+  const fv=$('verSel').value, fg=$('gradeSel').value;
+  s.lessons.forEach((l,i)=>{
+    const pn=parseName(l.name); if ((fv && pn.ver!==fv) || (fg && pn.grade!==fg)) return;
+    const items = buildItems(l.questions||[]);
+    const lab=document.createElement('label'); if(!items.length) lab.className='off';
+    lab.innerHTML=`<input type="checkbox" value="${i}" ${items.length?'':'disabled'}> <span>${esc(l.name)}</span><span class="cnt">${items.length?typeSummary(items):'無可用題目'}</span>`;
+    box.appendChild(lab);
+  });
+  const first = box.querySelector('input:not([disabled])'); if (first) first.checked = true;
+  renderTypes();
+}
+let TYPE_OFF = new Set();
+function chosenRaws(){
+  const s = BANK.subjects[+$('subjectSel').value]; if (!s) return [];
+  return [...$('lessonList').querySelectorAll('input:checked')].flatMap(i=>s.lessons[+i.value].questions||[]);
+}
+function renderTypes(){
+  const items = buildItems(chosenRaws()); const c={}; items.forEach(i=>{ const k=stackOf(i.type); c[k]=(c[k]||0)+1; });
+  const box=$('typeChips'); box.innerHTML='';
+  Object.keys(STACKS).forEach(tp=>{
+    const n=c[tp]||0, on = n && !TYPE_OFF.has(tp);
+    const lab=document.createElement('label'); lab.className = !n ? 'off' : (on?'on':'');
+    lab.innerHTML=`<input type="checkbox" value="${tp}" ${on?'checked':''} ${n?'':'disabled'}>${tp}<small>${n?n+'題':'無'}</small>`;
+    lab.querySelector('input').onchange=e=>{ e.target.checked?TYPE_OFF.delete(tp):TYPE_OFF.add(tp); renderTypes(); };
+    box.appendChild(lab);
+  });
+  updateStart();
+}
+function chosenTypes(){ return [...$('typeChips').querySelectorAll('input:checked')].flatMap(i=>STACKS[i.value]); }
+function updateStart(){ $('startBtn').disabled = !$('lessonList').querySelector('input:checked') || !chosenTypes().length; }
+$('subjectSel').onchange = ()=>{ sessionStorage.setItem('qqz_subj',$('subjectSel').value); renderFilters(); renderLessons(); };
+$('verSel').onchange = renderLessons; $('gradeSel').onchange = renderLessons;
+$('lessonList').onchange = renderTypes;
+
+/* ================= 作業本產生 ================= */
+const STUDENTS = ['陳品妤','林宥廷','黃子晴','張承恩','李芊妤','王柏翰','吳宜蓁','劉冠宇','蔡語彤','楊睿哲','許詠晴','鄭宇翔','謝沛妤','郭品睿','洪佳穎','曾士宸','周采潔','葉晉碩'];
+const NUMS = '一二三四五六';
+const ROWS = 12, COLS = 6;
+let POOLS = {}, lastType = '';
+
+function makeStyle(){
+  const t = Math.random();
+  if (t < 0.2)  return { name:'工整', rot:2,  off:3,  sx:0.04, sk:0,  w:[400],         wob:0,   smudge:0,    fade:0 };
+  if (t < 0.5)  return { name:'普通', rot:7,  off:9,  sx:0.12, sk:5,  w:[300,400,700], wob:4,   smudge:0.04, fade:0.1 };
+  return               { name:'很醜', rot:16, off:18, sx:0.28, sk:14, w:[300,400,700], wob:9,   smudge:0.14, fade:0.25 };
+}
+/* 把一個項目轉成格子；showErr 為 true 時寫出錯字 */
+function itemCells(it, showErr){
+  const right=[...it.rightText], zy=zhuyinOf(it.rightText), out=[];
+  const errAt={}; if (showErr) it.errs.forEach(e=>errAt[e.pos]=e);
+  for (let k=0;k<right.length;){
+    const e=errAt[k];
+    if (e){
+      const wz = e.single ? [zy[k]] : zhuyinOf(e.wrong);
+      [...e.wrong].forEach((c,j)=>out.push({ ch:c, err:e, zy:wz[j] }));
+      k += e.rlen;
+    } else { out.push({ ch:right[k], err:null, zy:zy[k] }); k++; }
+  }
+  return out;
+}
+function toCols(cells){ const out=[]; for(let i=0;i<cells.length;i+=ROWS) out.push(cells.slice(i,i+ROWS)); return out; }
+const colsNeeded = (n) => Math.ceil(n/ROWS);
+
+function buildBook(){
+  const clean = Math.random() < 0.2;   // 約兩成的本子完全沒寫錯
+  const avail = TYPES.filter(t=>POOLS[t] && POOLS[t].length);
+  let choices = avail.length>1 ? avail.filter(t=>t!==lastType) : avail;
+  const type = pick(choices); lastType = type;
+  const pool = POOLS[type];
+  let cols = [], srcs = [], errTotal = 0;
+
+  if (type === '圈詞'){
+    const sel = shuffle(pool).slice(0, COLS);
+    const errSet = new Set(clean ? [] : shuffle(sel).slice(0, Math.min(sel.length, ri(2,4))));
+    sel.forEach(it=>{
+      const len=[...it.rightText].length, reps=Math.max(1,Math.floor((ROWS+1)/(len+1)));
+      const bad = errSet.has(it) ? ri(0,reps-1) : -1;
+      const cells=[];
+      for(let r=0;r<reps;r++){ if(r) cells.push(null); cells.push(...itemCells(it, r===bad)); }
+      if (bad>=0) errTotal += it.errs.length;
+      cols.push(cells.slice(0,ROWS));
+    });
+  }
+  else if (type === '課文'){
+    // 依課文順序，從隨機位置連續抄寫
+    const start = ri(0, Math.max(0, pool.length-4)); const sel=[]; let used=0;
+    for (let i=0;i<pool.length;i++){
+      const it = pool[(start+i)%pool.length], n=[...it.rightText].length;
+      if (used + n > ROWS*COLS) { if (!sel.length) { sel.push(it); } break; }
+      if (i>0 && (start+i)%pool.length===0) break;
+      sel.push(it); used+=n;
+    }
+    const errSet = new Set(clean ? [] : shuffle(sel).slice(0, Math.min(sel.length, ri(2,4))));
+    const cells=[];
+    sel.forEach(it=>{ cells.push(...itemCells(it, errSet.has(it))); if(errSet.has(it)) errTotal+=it.errs.length; });
+    cols = toCols(cells.slice(0, ROWS*COLS));
+  }
+  else if (type === '翻譯'){
+    const start = ri(0, pool.length-1);
+    for (let i=0;i<pool.length;i++){
+      const it = pool[(start+i)%pool.length];
+      const n = [...it.rightText].length + 1;
+      if (cols.length + colsNeeded(n) > COLS){ if (cols.length) break; else continue; }
+      const num = NUMS[srcs.length];
+      srcs.push(num+'、'+it.src);
+      const cells=[{ ch:num, printed:true }, ...itemCells(it,!clean)];
+      toCols(cells).forEach(c=>cols.push(c));
+      if (!clean) errTotal += it.errs.length;
+      if (srcs.length>=NUMS.length) break;
+    }
+  }
+  else { // 造句、注釋：每題換行，有對有錯
+    const order = shuffle(pool);
+    const errN = clean ? 0 : ri(2,4); let errUsed = 0;
+    for (const it of order){
+      const n=[...it.rightText].length;
+      if (cols.length + colsNeeded(n) > COLS) continue;
+      const showErr = errUsed < errN;
+      toCols(itemCells(it, showErr)).forEach(c=>cols.push(c));
+      if (showErr){ errUsed++; errTotal += it.errs.length; }
+    }
+  }
+  if (!errTotal && !clean) return buildBook();
+  while (cols.length < COLS) cols.push([]);
+  return { type, cols, srcs, errTotal, fixed:0, miss:0, t0:0, student: pick(STUDENTS), no: ri(1,32), style: makeStyle() };
+}
+
+/* ================= 版面尺寸 ================= */
+function sizeGrid(){
+  const W = Math.min(window.innerWidth - 40, 620);
+  const H = window.innerHeight - 250;
+  const colW = W / COLS;
+  let s = Math.min(colW * 0.77, H / ROWS);
+  s = Math.max(22, Math.floor(s));
+  document.documentElement.style.setProperty('--s', s+'px');
+  document.documentElement.style.setProperty('--zw', Math.floor(s*0.28)+'px');
+}
+window.addEventListener('resize', ()=>{ if(!$('game').classList.contains('hidden')) sizeGrid(); });
+
+/* ================= 遊戲流程 ================= */
+const GAME_SEC = 120;
+let G = null;
+$('startBtn').onclick = ()=>{
+  const s = BANK.subjects[+$('subjectSel').value];
+  const picks = [...$('lessonList').querySelectorAll('input:checked')].map(i=>s.lessons[+i.value]);
+  const types = chosenTypes();
+  startGame(picks.flatMap(l=>l.questions||[]), picks.map(l=>l.name).join('、')+'｜'+[...$('typeChips').querySelectorAll('input:checked')].map(i=>i.value).join('、'), types);
+};
+function startGame(raws, label, types){
+  const items = buildItems(raws).filter(it=>!types || types.includes(it.type));
+  if (!items.length){ toast('沒有可以出題的題目'); return; }
+  POOLS = {}; items.forEach(it=>(POOLS[it.type]=POOLS[it.type]||[]).push(it)); lastType='';
+  audio();
+  G = { label, raws, types, done:0, perfect:0, miss:0, left:GAME_SEC, running:false, book:null, lock:false,
+        streak:0, maxStreak:0, ticks:0, fixes:0, fast:false, clutch:false, byStack:{} };
+  show('game'); sizeGrid(); updHud();
+  $('explain').textContent = '鐘聲響了，準備改作業！';
+  bell();
+  newBook(true);
+}
+function updHud(){
+  $('timeTxt').textContent = Math.ceil(G.left);
+  $('timebar').firstElementChild.style.width = (G.left/GAME_SEC*100)+'%';
+  $('timebar').classList.toggle('low', G.left <= 10);
+  $('doneTxt').textContent = G.done;
+}
+function startTimer(){
+  if (G.running) return; G.running = true;
+  const t0 = performance.now(), base = G.left;
+  G.timer = setInterval(()=>{
+    G.left = Math.max(0, base - (performance.now()-t0)/1000); updHud();
+    if (G.left <= 0) endGame();
+  }, 200);
+}
+function newBook(first){
+  G.book = buildBook(); G.lock = true;
+  const b = G.book, st = $('stage'); st.innerHTML='';
+  const el = document.createElement('div'); el.className='book';
+  el.innerHTML = `<div class="book-head"><span>國語作業簿　第 ${G.done+1} 本<span class="tag">${stackOf(b.type)}</span></span><b>${b.no} 號　${b.student}</b></div>
+    ${b.srcs.length?`<div class="srcbox">${b.srcs.map(s=>`<div>${esc(s)}</div>`).join('')}</div>`:''}
+    <div class="page"></div>
+    <div class="cover"><div class="lbl"><div class="t1">國語作業簿</div><div class="t2">${b.no} 號　${b.student}</div><div class="t3">${stackOf(b.type)}</div></div></div>`;
+  const page = el.querySelector('.page');
+  const S = b.style;
+  b.errCells = new Map();
+  b.cols.forEach((col,ci)=>{
+    const c = document.createElement('div'); c.className='col';
+    const phase = rand(0,6.28), drift = rand(-1,1)*S.wob;
+    for (let r=0;r<ROWS;r++){
+      const cell = col[r];
+      const row = document.createElement('div'); row.className='row';
+      const cd = document.createElement('div'); cd.className='cell';
+      const zd = document.createElement('div'); zd.className='zy';
+      if (cell){
+        if (cell.printed){
+          const sp=document.createElement('span'); sp.className='pr'; sp.textContent=cell.ch; cd.appendChild(sp);
+        } else {
+          const isP = PUNCT.includes(cell.ch);
+          const sp = document.createElement('span'); sp.className='hw'+(isP?' p':''); sp.textContent=cell.ch;
+          if (!isP){
+            const wx = Math.sin(r*0.55+phase)*S.wob + drift*r/ROWS;
+            const sx = 1+rand(-S.sx,S.sx*0.7), sy = 1+rand(-S.sx,S.sx*0.7);
+            sp.style.transform = `translate(${rand(-S.off,S.off)+wx}%,${rand(-S.off,S.off)}%) rotate(${rand(-S.rot,S.rot)}deg) skewX(${rand(-S.sk,S.sk)}deg) scale(${sx},${sy})`;
+            sp.style.fontWeight = pick(S.w);
+            if (Math.random() < S.fade) sp.style.color = pick(['#4a4d55','#5b5e66','#3d3f45']);
+            if (Math.random() < S.smudge){ const sm=document.createElement('i'); sm.className='smudge'; cd.appendChild(sm); }
+            zd.innerHTML = zyHTML(cell.zy);
+            cd.classList.add('tap');
+            cd.onclick = ()=>onCell(cd, cell); cd.__err = cell.err;
+            if (cell.err){ if(!b.errCells.has(cell.err)) b.errCells.set(cell.err,[]); b.errCells.get(cell.err).push({cd,row,zd,ci}); }
+          }
+          cd.appendChild(sp);
+        }
+      }
+      row.appendChild(cd); row.appendChild(zd); c.appendChild(row);
+    }
+    page.appendChild(c);
+  });
+  st.appendChild(el);
+  const cover = el.querySelector('.cover');
+  setTimeout(()=>{ cover.classList.add('open'); }, first ? 1300 : 250);
+  setTimeout(()=>{ cover.remove(); G.lock=false; b.t0=performance.now(); if(first){ startTimer(); $('explain').textContent='找出寫錯的字，點一下圈起來。'; } }, first ? 2000 : 950);
+}
+function circleSVG(){
+  const s = document.createElementNS('http://www.w3.org/2000/svg','svg'); s.setAttribute('viewBox','0 0 100 100'); s.setAttribute('class','circle');
+  s.innerHTML = `<ellipse cx="50" cy="50" rx="${rand(40,46)}" ry="${rand(38,45)}" transform="rotate(${rand(-20,20)} 50 50)"/>`;
+  return s;
+}
+function closePopup(){ const p=document.querySelector('.popup'); if(p) p.remove(); }
+function markErr(err){
+  const list = G.book.errCells.get(err)||[];
+  if (list.length===1){ if(!list[0].cd.querySelector('.circle')) list[0].cd.appendChild(circleSVG()); return; }
+  list.forEach((x,i)=>{
+    if (x.cd.querySelector('.ring')) return;
+    const r=document.createElement('i'); r.className='ring';
+    if (i===0 || list[i-1].ci!==x.ci) r.classList.add('t');
+    if (i===list.length-1 || list[i+1].ci!==x.ci) r.classList.add('b');
+    x.cd.appendChild(r);
+  });
+}
+function writeFix(err){
+  const list = G.book.errCells.get(err)||[];
+  const line = !err.single || list.length>1;
+  list.forEach((x,i)=>{
+    x.cd.classList.add('fixed'); x.zd.classList.add('dim');
+    const k=document.createElement('i');
+    if (line){
+      k.className='vline';
+      if (i===0 || list[i-1].ci!==x.ci) k.classList.add('t');
+      if (i===list.length-1 || list[i+1].ci!==x.ci) k.classList.add('b');
+    } else k.className='strike';
+    x.cd.appendChild(k);
+  });
+  if (err.single && list.length===1){
+    const f=document.createElement('span'); f.className='fix'; f.textContent=err.correct; list[0].row.appendChild(f); return;
+  }
+  const book=document.querySelector('.book'), br=book.getBoundingClientRect(), r=list[0].cd.getBoundingClientRect();
+  const s=parseFloat(getComputedStyle(document.documentElement).getPropertyValue('--s'));
+  const f=document.createElement('span'); f.className='fixv'; f.textContent=err.correct;
+  f.style.fontSize = Math.max(11, s*0.36)+'px';
+  f.style.left = (r.right - br.left - 3)+'px'; f.style.top = (r.top - br.top + 2)+'px';
+  book.appendChild(f);
+}
+function onCell(cd, cell){
+  if (!G || G.lock || G.left<=0) return;
+  if (cd.classList.contains('fixed')) return;
+  closePopup();
+  if (!cell.err){
+    G.miss++; G.book.miss++; tick(false);
+    toast(['翻譯','注釋'].includes(G.book.type) ? '這裡的意思沒有錯喔，再找找看' : '這個字沒有寫錯喔，再找找看');
+    return;
+  }
+  const q = cell.err;
+  markErr(q);
+  const p = document.createElement('div'); p.className='popup';
+  p.innerHTML = `<div class="ttl">${q.single?'應該寫成哪一個字？':'正確的應該是？'}</div><div class="opts"></div>`;
+  const long = q.options.some(o=>[...o].length>1);
+  shuffle(q.options).forEach(o=>{
+    const b=document.createElement('button'); b.textContent=o; if(long) b.className='long';
+    b.onclick = (e)=>{
+      e.stopPropagation();
+      if (o === q.correct){
+        tick(true); closePopup(); writeFix(q);
+        $('explain').textContent = q.explain || `「${q.wrong}」應改為「${q.correct}」。`;
+        G.book.fixed++; G.fixes++;
+      } else {
+        G.miss++; G.book.miss++; tick(false); b.classList.add('no'); b.disabled = true;
+      }
+    };
+    p.querySelector('.opts').appendChild(b);
+  });
+  document.body.appendChild(p);
+  const r = cd.getBoundingClientRect(), pw = p.offsetWidth, ph = p.offsetHeight;
+  let x = r.left + r.width/2 - pw/2, y = r.bottom + 8;
+  if (y + ph > window.innerHeight - 8) y = r.top - ph - 8;
+  x = Math.max(8, Math.min(window.innerWidth - pw - 8, x));
+  p.style.left = x+'px'; p.style.top = y+'px';
+}
+$('doneBtn').onclick = ()=>{
+  if (!G || G.lock || G.left<=0) return;
+  closePopup();
+  if (G.book.fixed < G.book.errTotal){
+    G.miss++; G.book.miss++; tick(false); toast('還有錯沒改到喔，再檢查一下'); return;
+  }
+  finishBook();
+};
+document.addEventListener('pointerdown', e=>{ const p=document.querySelector('.popup'); if(p && !p.contains(e.target) && !e.target.closest('.cell')) closePopup(); });
+
+function finishBook(){
+  G.lock = true; G.done++;
+  const b = G.book, perfect = b.miss === 0;
+  if (perfect){ G.perfect++; G.streak++; G.maxStreak=Math.max(G.maxStreak,G.streak); } else G.streak=0;
+  G.byStack[stackOf(b.type)]=(G.byStack[stackOf(b.type)]||0)+1;
+  if (b.errTotal>0 && (performance.now()-b.t0)/1000 <= 10) G.fast = true;
+  if (G.left <= 10) G.clutch = true;
+  updHud();
+  const el = document.querySelector('.book');
+  if (b.errTotal === 0){
+    if (perfect) G.ticks++;
+    el.insertAdjacentHTML('beforeend', `<svg class="check" viewBox="0 0 120 100"><path d="M12 52 L45 84 L110 10"/></svg><div class="check-lbl">全對</div>`);
+    tick(true);
+  } else {
+    const st = document.createElement('div'); st.className='stamp'+(perfect?' good':'');
+    st.innerHTML = perfect ? '批改完成<small>一次全對</small>' : '批改完成';
+    el.appendChild(st);
+  }
+  setTimeout(()=>{ if (G.left > 0) newBook(false); }, 900);
+}
+function endGame(){
+  if (!G || !G.running) return;
+  clearInterval(G.timer); G.running=false; G.lock=true; closePopup(); bell();
+  const m = document.createElement('div'); m.className='big-msg'; m.textContent='時間到'; document.body.appendChild(m);
+  setTimeout(()=>{ m.remove(); showResult(); }, 1800);
+}
+
+/* ================= 成就 ================= */
+const ACH = [
+  { name:'第一支紅筆',   desc:'一輪改完 1 本',                 ok:(g)=>g.done>=1 },
+  { name:'認真小老師',   desc:'一輪改完 3 本',                 ok:(g)=>g.done>=3 },
+  { name:'批改快手',     desc:'一輪改完 6 本',                 ok:(g)=>g.done>=6 },
+  { name:'紅筆神手',     desc:'一輪改完 10 本',                ok:(g)=>g.done>=10 },
+  { name:'人形批改機',   desc:'一輪改完 15 本',                ok:(g)=>g.done>=15 },
+  { name:'一字不漏',     desc:'一輪有 3 本一次全對',           ok:(g)=>g.perfect>=3 },
+  { name:'三連全對',     desc:'連續 3 本一次全對',             ok:(g)=>g.maxStreak>=3 },
+  { name:'五連全對',     desc:'連續 5 本一次全對',             ok:(g)=>g.maxStreak>=5 },
+  { name:'火眼金睛',     desc:'改完 5 本以上且完全沒失誤',     ok:(g)=>g.done>=5 && g.miss===0 },
+  { name:'明察秋毫',     desc:'替全對的作業打勾',              ok:(g)=>g.ticks>=1 },
+  { name:'不冤枉好學生', desc:'一輪替 3 本全對的作業打勾',     ok:(g)=>g.ticks>=3 },
+  { name:'錯字獵人',     desc:'一輪改完 4 本「改錯字」',       ok:(g)=>(g.byStack['改錯字']||0)>=4 },
+  { name:'注釋審查員',   desc:'一輪改完 4 本「改注釋」',       ok:(g)=>(g.byStack['改注釋']||0)>=4 },
+  { name:'兩疊都改',     desc:'一輪兩疊都改到',                ok:(g)=>Object.keys(g.byStack).length>=2 },
+  { name:'神速批改',     desc:'10 秒內改完一本有錯的作業',     ok:(g)=>g.fast },
+  { name:'壓線完成',     desc:'最後 10 秒改完一本',            ok:(g)=>g.clutch },
+  { name:'資深老師',     desc:'累計改完 50 本',                ok:(g,c)=>c.books>=50 },
+  { name:'百本達人',     desc:'累計改完 100 本',               ok:(g,c)=>c.books>=100 },
+  { name:'錯字剋星',     desc:'累計訂正 200 處',               ok:(g,c)=>c.fixes>=200 },
+  { name:'天天批改',     desc:'累計玩 10 輪',                  ok:(g,c)=>c.games>=10 },
+];
+function loadColl(){ const d={ got:{}, books:0, fixes:0, games:0, best:0 }; try{ return Object.assign(d, JSON.parse(localStorage.getItem('qqz_coll')||'{}')); }catch(e){ return d; } }
+function saveColl(c){ try{ localStorage.setItem('qqz_coll', JSON.stringify(c)); }catch(e){} }
+function showResult(){
+  show('result');
+  const c = loadColl(); c.books+=G.done; c.fixes+=G.fixes; c.games++; c.best=Math.max(c.best,G.done);
+  const fresh = [];
+  ACH.forEach(a=>{ if (a.ok(G,c) && !c.got[a.name]){ c.got[a.name]=1; fresh.push(a.name); } });
+  saveColl(c);
+  $('rDone').textContent=G.done; $('rPerfect').textContent=G.perfect; $('rMiss').textContent=G.miss;
+  $('resSub').textContent = G.label;
+  const got = ACH.filter(a=>a.ok(G,c));
+  $('achTitle').textContent = `本輪達成 ${got.length} 個成就` + (fresh.length?`（新解鎖 ${fresh.length} 個）`:'');
+  $('achList').innerHTML = got.length ? got.map(a=>`<div class="got ${fresh.includes(a.name)?'new':''}"><b>${a.name}${fresh.includes(a.name)?'<span class="nw">NEW</span>':''}</b><span>${a.desc}</span></div>`).join('')
+    : '<div style="grid-column:1/3;color:var(--muted)">這輪還沒有達成成就，再試一次！</div>';
+  renderCollBtn();
+}
+function renderCollBtn(){ const c=loadColl(); $('collBtn').textContent=`成就收藏冊（${ACH.filter(a=>c.got[a.name]).length}／${ACH.length}）`; }
+$('collBtn').onclick = ()=>{
+  const c=loadColl();
+  $('collStat').textContent = `累計改完 ${c.books} 本・訂正 ${c.fixes} 處・玩了 ${c.games} 輪・單輪最多 ${c.best} 本`;
+  $('collList').innerHTML = ACH.map(a=>`<div class="${c.got[a.name]?'got':''}"><b>${c.got[a.name]?a.name:'？？？'}</b><span>${a.desc}</span></div>`).join('');
+  $('collBox').classList.remove('hidden');
+};
+$('collClose').onclick = ()=> $('collBox').classList.add('hidden');
+$('againBtn').onclick = ()=> startGame(G.raws, G.label, G.types);
+$('homeBtn').onclick = ()=> show('home');
+
+/* ================= 出題工具 ================= */
+const CONFUSE_SRC = `恥齒侈|再在載|辨辯瓣辮|徹撤澈|燥躁噪澡|藍籃濫|戴帶待|即既暨|克刻剋|厲勵礪|覆復複|己已巳|未末味|候侯喉|侍待持|密蜜秘|幣弊蔽|籃藍纜|撒撤徹|渡度鍍|做作坐|座坐挫|即既及|象像橡|反返飯|副幅福|篇遍偏|編遍騙|辦辨瓣|境竟鏡|景影憬|圓園遠|緣綠錄|贏嬴羸|義議儀|意憶臆|已己以|折拆析|壁璧避|陪賠培|倍培賠|班斑搬|搏博膊|募墓慕|暮幕墓|檢撿險|險驗儉|練煉鍊|爛欄攔|貫慣灌|觀歡勸|權勸灌|蒸烝拯|爭睜掙|淨靜境|情請清|晴睛靖|青清請|躁燥操|竭渴謁|喝渴褐|揚楊陽|湯燙蕩|裝妝莊|狀壯莊|穫獲護|融溶熔|潔結節|節結潔|籍藉寂|峻竣浚|浩皓澔|陷餡焰|蝶喋碟|勃脖渤|架駕嫁|輪倫論|群郡裙|朧籠攏|巒蠻戀|籬離璃|螢瑩營|珠株殊|織識職|籠龍隆|梁樑粱|密秘泌|佈布怖|候喉猴|驕嬌矯|爆曝瀑|攀扳般|捐損娟|揖緝輯|循盾遁|懈蟹解|遣譴遺|遺遣潰|迫泊柏|附咐符|恰洽給|綿棉錦|鬥門閂|侯候猴|懇墾艱|讀續瀆|遵尊樽|篤駑督|墮隨惰|鑑艦濫|浴裕峪|購構溝|輸愉諭|喻論諭|偉違圍|衛衝衡|籌壽躊|俊浚峻|撥潑發|爐盧廬|藉籍措|竄篡串|漫慢謾|綠碌祿|拔跋茇|洩泄曳|賜錫惕|嘹瞭潦|瞭了暸|帳賬漲|暢腸湯|裁栽載|載截戴|劍鍵健|鍵建健|贊讚攢|貪貧貨|順瞬舜|洽恰拾|擔膽澹|巡迅訓|遣譴遺|躲朵垛|伍五吾|僅謹勤|觸燭獨|馴訓循|摔率蟀|遵尊樽|殺剎煞|徇殉詢|察查祭|確雀榷|掌撐堂|判叛伴|置值植|斜邪協|廷庭挺|輿與舉|屬囑矚|治冶怡|蹕畢嗶|奏湊揍|驚警敬|賴懶瀨|罰伐閥|共供拱|信訊迅|誅株珠|措錯借|陛階批|柔揉蹂|執熱摯|坡波玻披|梢捎稍哨|欄攔爛|故固姑|睛晴清情|園圓遠|蔓漫慢幔|溜留榴|跑泡抱|悅說閱銳|愉偷喻|輕經徑勁|鄉響嚮|糊湖蝴瑚|蓋概溉`;
+const CONF = (()=>{
+  const map = {};
+  CONFUSE_SRC.split('|').forEach(g=>{
+    const cs=[...new Set([...g])]; if (cs.length<2) return;
+    cs.forEach(c=>{ map[c]=map[c]||new Set(); cs.forEach(d=>{ if(d!==c) map[c].add(d); }); });
+  });
+  return map;
+})();
+const sibs = c => CONF[c] ? [...CONF[c]] : [];
+
+let CANDS = [];
+/* ================= 出題後台 ================= */
+let EDIT = null;          // { subject, name, src }
+let PAIRS = [];
+
+function openTool(){ renderToolFilters(); renderToolList(); show('tool'); }
+$('teacherBtn').onclick = ()=>{ $('pwBox').classList.remove('hidden'); $('pwIn').value=''; setTimeout(()=>$('pwIn').focus(),50); };
+function tryPw(){
+  if ($('pwIn').value.trim() !== '0928'){ toast('密碼錯誤'); return; }
+  $('pwBox').classList.add('hidden'); openTool();
+}
+$('pwOk').onclick = tryPw; $('pwIn').onkeydown = e=>{ if(e.key==='Enter') tryPw(); };
+$('pwCancel').onclick = ()=> $('pwBox').classList.add('hidden');
+$('toolClose').onclick = ()=>{ saveDraft(); renderHome(); show('home'); };
+
+/* --- 課別清單 --- */
+function fillSel(sel, opts, keep){ const v=keep??sel.value; sel.innerHTML=''; opts.forEach(([val,txt])=>{ const o=document.createElement('option'); o.value=val; o.textContent=txt; sel.appendChild(o); }); if([...sel.options].some(o=>o.value===v)) sel.value=v; }
+function renderToolFilters(){
+  $('bankSrcNote').textContent = '題庫來源：' + (BASE===DEFAULT_BANK ? '網頁內建題庫' : '整合網站共用題庫') + '，加上這台裝置的本機題庫。';
+  fillSel($('tlSubject'), BANK.subjects.map(s=>[s.name,s.name]));
+  const s = BANK.subjects.find(x=>x.name===$('tlSubject').value);
+  const ps = (s?s.lessons:[]).map(l=>parseName(l.name));
+  fillSel($('tlVer'), [['','全部版本'], ...[...new Set(ps.map(p=>p.ver).filter(Boolean))].map(v=>[v,v])]);
+  fillSel($('tlGrade'), [['','全部年級'], ...GRADES.filter(g=>ps.some(p=>p.grade===g)).map(g=>[g,g])]);
+}
+function renderToolList(){
+  const s = BANK.subjects.find(x=>x.name===$('tlSubject').value); const box=$('tlList'); box.innerHTML='';
+  const ls = (s?s.lessons:[]).filter(l=>{ const p=parseName(l.name); return (!$('tlVer').value||p.ver===$('tlVer').value) && (!$('tlGrade').value||p.grade===$('tlGrade').value); });
+  if (!ls.length){ box.innerHTML='<div class="note" style="padding:8px">沒有課別。按「＋ 新增課別」開始。</div>'; return; }
+  ls.forEach(l=>{
+    const d=document.createElement('div'); d.className='tl-row'+(EDIT&&EDIT.subject===s.name&&EDIT.name===l.name?' on':'');
+    d.innerHTML=`<span class="src src-${l._src}">${l._src}</span><span class="nm">${esc(l.name)}</span><span class="note">${(l.questions||[]).length} 題</span><button class="btn btn-ghost btn-sm">編輯</button>`;
+    d.querySelector('button').onclick=()=>openEdit(s.name, l);
+    box.appendChild(d);
+  });
+}
+$('tlSubject').onchange=()=>{ renderToolFilters(); renderToolList(); };
+$('tlVer').onchange=renderToolList; $('tlGrade').onchange=renderToolList;
+$('newLesson').onclick=()=>openEdit($('tlSubject').value||'國文', null);
+
+/* --- 編輯一課 --- */
+fillSel($('mGrade'), [['','（未填）'], ...GRADES.map(g=>[g,g])]);
+function curName(){ return makeName($('mVer').value.trim(), $('mGrade').value, parseInt($('mNum').value)||null, $('mTitle').value.trim()); }
+function updName(){ $('mName').textContent = curName() || '（請填寫）'; }
+['mVer','mNum','mTitle'].forEach(id=>$(id).oninput=updName); $('mGrade').onchange=updName;
+function draftKey(){ return 'qqz_d|'+(EDIT?EDIT.subject+'|'+EDIT.name:'new'); }
+function saveDraft(){ if(!EDIT) return; try{ localStorage.setItem(draftKey(), JSON.stringify({ t:$('srcText').value, tr:$('srcTrans').value, p:PAIRS })); }catch(e){} }
+function openEdit(subject, lesson){
+  saveDraft();
+  EDIT = { subject, name: lesson?lesson.name:'', src: lesson?lesson._src:'新' };
+  const p = lesson ? parseName(lesson.name) : { ver:$('tlVer').value||'', grade:$('tlGrade').value||'', num:null, title:'' };
+  $('mSubject').value=subject; $('mVer').value=p.ver; $('mGrade').value=p.grade; $('mNum').value=p.num||''; $('mTitle').value=p.title;
+  $('edOrig').textContent = lesson ? `來源：${lesson._src}` : '新課別';
+  CANDS = lesson ? (lesson.questions||[]).map(rawToCand) : [];
+  let d={}; try{ d=JSON.parse(localStorage.getItem(draftKey())||'{}'); }catch(e){}
+  $('srcText').value=d.t||''; $('srcTrans').value=d.tr||''; PAIRS=d.p||[];
+  $('tags').innerHTML='<span class="note">自動抓取後會列出課文中的詞語。</span>'; $('picker').classList.add('hidden');
+  updName(); renderPairs(); renderCands(); $('saveMsg').textContent='';
+  $('editArea').classList.remove('hidden'); renderToolList();
+  setTimeout(()=>$('editArea').scrollIntoView({behavior:'smooth'}),50);
+}
+$('closeEdit').onclick=()=>{ saveDraft(); EDIT=null; $('editArea').classList.add('hidden'); renderToolList(); };
+function rawToCand(r){
+  const ans=Number(r.answer)||0;
+  const opts=(r.options||[]).map(String);
+  return { on:true, type: TYPES.includes(r.type)?r.type:'', q:String(r.q||''), correct: opts[ans]||'', wrongs: opts.filter((_,i)=>i!==ans).join(' / '), src:r.src||'', explain:r.explain||'' };
+}
+
+/* --- 儲存／刪除 --- */
+function confirmBtn(btn, label, fn){
+  if (btn.dataset.armed){ delete btn.dataset.armed; btn.textContent=label; fn(); return; }
+  btn.dataset.armed=1; btn.textContent='再按一次確認'; setTimeout(()=>{ if(btn.dataset.armed){ delete btn.dataset.armed; btn.textContent=label; } },3000);
+}
+function afterBankChange(){ BANK = mergeBank(); renderToolFilters(); renderToolList(); renderHome(); }
+$('saveLesson').onclick=()=>{
+  const name=curName(), subject=$('mSubject').value.trim()||'國文';
+  if (!$('mTitle').value.trim()){ toast('請填寫課名'); return; }
+  const ps=picked(); if(!ps.length){ toast('沒有勾選、格式正確的題目'); return; }
+  const L=loadLocal();
+  const drop=(sn,ln)=>{ const s=L.subjects.find(x=>x.name===sn); if(s) s.lessons=s.lessons.filter(l=>l.name!==ln); };
+  if (EDIT.name && (EDIT.name!==name || EDIT.subject!==subject)){
+    drop(EDIT.subject, EDIT.name);
+    if (baseHas(EDIT.subject, EDIT.name)) L.hide=[...new Set([...(L.hide||[]), EDIT.subject+'|'+EDIT.name])];
+  }
+  drop(subject, name);
+  let s=L.subjects.find(x=>x.name===subject); if(!s){ s={name:subject,lessons:[]}; L.subjects.push(s); }
+  s.lessons.push({ name, questions: ps.map(candToRaw) });
+  L.hide=(L.hide||[]).filter(h=>h!==subject+'|'+name);
+  saveLocal(L);
+  const oldKey=draftKey(); EDIT={ subject, name, src:'本機' };
+  try{ const d=localStorage.getItem(oldKey); if(d) localStorage.setItem(draftKey(), d); }catch(e){}
+  saveDraft(); $('tlSubject').value=subject; afterBankChange();
+  $('edOrig').textContent='來源：本機'; $('saveMsg').textContent=`已儲存 ${ps.length} 題到本機題庫，首頁馬上就能玩。`;
+};
+function baseHas(sn, ln){ const s=BASE.subjects.find(x=>x.name===sn); return !!(s && s.lessons.some(l=>l.name===ln)); }
+$('delLesson').onclick=function(){ confirmBtn(this,'刪除這一課',()=>{
+  if (!EDIT || !EDIT.name){ $('closeEdit').click(); return; }
+  const L=loadLocal(); const s=L.subjects.find(x=>x.name===EDIT.subject); if(s) s.lessons=s.lessons.filter(l=>l.name!==EDIT.name);
+  if (baseHas(EDIT.subject, EDIT.name)) L.hide=[...new Set([...(L.hide||[]), EDIT.subject+'|'+EDIT.name])];
+  saveLocal(L); EDIT=null; $('editArea').classList.add('hidden'); afterBankChange(); toast('已刪除（可用「清除本機修改」還原）');
+}); };
+$('resetLocal').onclick=function(){ confirmBtn(this,'清除本機修改',()=>{
+  localStorage.removeItem('qqz_local'); EDIT=null; $('editArea').classList.add('hidden'); afterBankChange();
+  $('exMsg').textContent='已清除本機題庫，回到'+(BASE===DEFAULT_BANK?'網頁內建題庫':'共用題庫')+'。';
+}); };
+
+/* --- 檔案讀取 --- */
+function loadScript(src){ return new Promise((ok,no)=>{ const s=document.createElement('script'); s.src=src; s.onload=ok; s.onerror=()=>no(new Error('無法載入 '+src)); document.head.appendChild(s); }); }
+$('fileDoc').onchange = async e=>{
+  const f=e.target.files[0]; if(!f) return; e.target.value='';
+  try{
+    if (/\.docx$/i.test(f.name)){
+      if (!window.mammoth) await loadScript('https://cdn.jsdelivr.net/npm/mammoth@1.8.0/mammoth.browser.min.js');
+      const r = await mammoth.extractRawText({ arrayBuffer: await f.arrayBuffer() });
+      $('srcText').value = r.value;
+    } else $('srcText').value = await f.text();
+    toast('已讀入 '+f.name); saveDraft();
+  }catch(err){ toast('讀取失敗：'+err.message); }
+};
+async function runOCR(file){
+  const msg=$('ocrMsg'), bar=$('ocrProg');
+  try{
+    msg.textContent='載入辨識程式…'; bar.classList.remove('hidden');
+    if (!window.Tesseract) await loadScript('https://cdn.jsdelivr.net/npm/tesseract.js@5/dist/tesseract.min.js');
+    const r = await Tesseract.recognize(file, 'chi_tra', { logger: m=>{
+      if (m.progress!=null){ bar.firstElementChild.style.width=(m.progress*100)+'%'; msg.textContent=(m.status==='recognizing text'?'辨識中 ':'準備中 ')+Math.round(m.progress*100)+'%'; }
+    }});
+    const txt = r.data.text.replace(/[ \t]+/g,'');
+    $('srcText').value = ($('srcText').value ? $('srcText').value+'\n' : '') + txt;
+    msg.textContent='辨識完成，請校對文字'; saveDraft();
+  }catch(err){ msg.textContent='辨識失敗：'+err.message; }
+  setTimeout(()=>bar.classList.add('hidden'),800);
+}
+$('fileImg').onchange = e=>{ const f=e.target.files[0]; e.target.value=''; if(f) runOCR(f); };
+document.addEventListener('paste', e=>{
+  if ($('tool').classList.contains('hidden') || !EDIT) return;
+  const it=[...((e.clipboardData||{}).items||[])].find(i=>i.type.startsWith('image/'));
+  if (it){ e.preventDefault(); runOCR(it.getAsFile()); }
+});
+$('srcText').oninput=saveDraft; $('srcTrans').oninput=saveDraft;
+
+/* --- 自動抓取 --- */
+const isHan = c => /\p{Script=Han}/u.test(c);
+function sentences(text){ return (text.replace(/[ \t　]+/g,'').match(/[^，。！？；\n]+[，。！？；」』）]*/g)||[]).filter(s=>[...s].filter(isHan).length>=2); }
+function bigSentences(text){ return (text.replace(/[ \t　]+/g,'').match(/[^。！？!?\n]+[。！？!?]?[」』”）)]*/g)||[]).map(s=>s.trim()).filter(s=>[...s].filter(isHan).length>=2); }
+function candFrom(text, idx, wrong, type){
+  const cs=[...text], correct=cs[idx];
+  const wrongs=[wrong, ...sibs(correct).filter(x=>x!==wrong)].slice(0,3);
+  const piece=cs.slice(); piece[idx]=wrong;
+  let q=piece.join('');
+  const t=parseQ({ q, options:[correct,...wrongs], answer:0 });
+  if (!t || t.err.pos!==idx){ piece[idx]='['+wrong+']'; q=piece.join(''); }
+  const w0=cs.slice(Math.max(0,idx-1),idx+2).join('');
+  return { on:true, type, q, correct, wrongs: wrongs.join(' / '), src:'', explain:`「${w0}」的「${correct}」不要寫成「${wrong}」。` };
+}
+function rightOf(c){ const p=parseQ(candToRaw(c)); return p ? p.type+'|'+p.rightText : ''; }
+function splitTrans(text){
+  const notes=[], rest=[];
+  text.split(/\r?\n/).forEach(line=>{
+    const l=line.trim(); if(!l) return;
+    const m=l.match(/^(?:[（(]?\d+[)）.、．]?\s*)?([^：:\s「『]{1,6})\s*[：:]\s*([^「『].*)$/);
+    if (m) notes.push([m[1], m[2].trim()]); else rest.push(l);
+  });
+  return { notes, trans: rest.join('') };
+}
+function alignPairs(A,B){
+  if (!A.length || !B.length) return [];
+  if (A.length===B.length) return A.map((a,i)=>[a,B[i]]);
+  const cum=arr=>{ const t=arr.reduce((x,s)=>x+s.length,0); let c=0; return arr.map(s=>(c+=s.length)/t); };
+  const ca=cum(A), cb=cum(B); const res=[]; let ib=0;
+  A.forEach((a,ia)=>{
+    const bs=[];
+    while (ib<B.length){
+      const last = ia===A.length-1;
+      const start = ib>0?cb[ib-1]:0;
+      if (last || Math.abs(cb[ib]-ca[ia]) <= Math.abs(start-ca[ia])){ bs.push(B[ib]); ib++; } else break;
+    }
+    res.push([a, bs.join('')]);
+  });
+  const out=[]; res.forEach(([a,b])=>{ if(!b && out.length){ out[out.length-1][0]+=a; } else out.push([a,b]); });
+  if (out.length && !out[0][1] && out[1]){ out[1][0]=out[0][0]+out[1][0]; out.shift(); }
+  return out;
+}
+$('analyzeBtn').onclick = ()=>{
+  const text=$('srcText').value.trim(), tr=$('srcTrans').value.trim();
+  if(!text && !tr){ toast('請先貼上課文或翻譯／注釋'); return; }
+  const have=new Set(CANDS.map(rightOf)); let nTypo=0, nWord=0;
+  const push=c=>{ const k=rightOf(c); if(k && !have.has(k)){ have.add(k); CANDS.push(c); return true; } return false; };
+  const ss = sentences(text);
+  ss.forEach(sn=>{
+    const pos=[...sn].map((c,i)=>sibs(c).length?i:-1).filter(i=>i>=0);
+    if (!pos.length) return;
+    const i=pick(pos); if (push(candFrom(sn, i, pick(sibs([...sn][i])), '課文'))) nTypo++;
+  });
+  const { notes, trans } = splitTrans(tr);
+  notes.forEach(([w])=>{
+    const cs=[...w]; if (cs.length<2 || cs.length>4 || !cs.every(isHan)) return;
+    const pos=cs.map((c,i)=>sibs(c).length?i:-1).filter(i=>i>=0); if(!pos.length) return;
+    const i=pick(pos); if (push(candFrom(w, i, pick(sibs(cs[i])), '圈詞'))) nWord++;
+  });
+  const pairs = alignPairs(bigSentences(text), bigSentences(trans)).map(([a,b])=>({ kind:'翻譯', a, b, sel:null, made:0 }));
+  const npairs = notes.map(([w,e])=>({ kind:'注釋', a:w, b:e, sel:null, made:0 }));
+  PAIRS = PAIRS.concat(pairs, npairs);
+  renderTags(ss); renderPairs(); renderCands(); saveDraft();
+  toast(`改錯字 ${nTypo} 題、圈詞 ${nWord} 題；翻譯配對 ${pairs.length} 句、注釋 ${npairs.length} 條`);
+};
+
+/* --- 改注釋配對 --- */
+function renderPairs(){
+  const box=$('pairs'); box.innerHTML='';
+  if (!PAIRS.length){ box.innerHTML='<div class="note">按「自動抓取」後會出現在這裡。也可以只貼翻譯／注釋。</div>'; return; }
+  PAIRS.forEach((p,i)=>{
+    const d=document.createElement('div'); d.className='pair';
+    const isT = p.kind==='翻譯';
+    d.innerHTML=`<div class="bar"><span class="tag">${p.kind}</span>${p.made?`<span class="note">已出 ${p.made} 題</span>`:''}<span style="flex:1"></span>
+        ${isT && i<PAIRS.length-1 && PAIRS[i+1].kind==='翻譯' ? '<button class="x mg" title="和下一句合併">合併下一句</button>':''}<button class="x del" title="刪除">×</button></div>
+      <div class="pg"><input type="text" class="pa" placeholder="${isT?'課文原句':'詞語'}"><input type="text" class="pb" placeholder="${isT?'翻譯':'解釋'}"></div>
+      <div class="bchars"></div>
+      <div class="bar pm"><span class="note sel">先點選一段。</span>
+        <input type="text" class="pw" placeholder="錯誤說法（/ 分隔）" style="flex:1;min-width:140px">
+        <input type="text" class="pe" placeholder="解析（選填）" style="flex:1;min-width:120px">
+        <button class="btn btn-primary btn-sm mk">出題</button></div>`;
+    const pa=d.querySelector('.pa'), pb=d.querySelector('.pb'); pa.value=p.a; pb.value=p.b;
+    pa.oninput=()=>{ p.a=pa.value; saveDraft(); };
+    pb.onchange=()=>{ p.b=pb.value; p.sel=null; drawChars(); saveDraft(); };
+    const bc=d.querySelector('.bchars');
+    let anchor=null;
+    function drawChars(){
+      bc.innerHTML='';
+      [...p.b].forEach((c,k)=>{ const b=document.createElement('button'); b.textContent=c;
+        if (p.sel && k>=p.sel[0] && k<=p.sel[1]) b.className='on';
+        b.onclick=()=>{ if(anchor===null || p.sel && p.sel[0]!==p.sel[1]){ anchor=k; p.sel=[k,k]; } else { p.sel=[Math.min(anchor,k),Math.max(anchor,k)]; anchor=null; } drawChars(); };
+        bc.appendChild(b); });
+      d.querySelector('.sel').textContent = p.sel ? `正確說法：「${[...p.b].slice(p.sel[0],p.sel[1]+1).join('')}」` : '先點選一段。';
+    }
+    drawChars();
+    d.querySelector('.mk').onclick=()=>{
+      if (!p.sel){ toast('請先點選要寫錯的那一段'); return; }
+      const cs=[...p.b], correct=cs.slice(p.sel[0],p.sel[1]+1).join('');
+      const wr=splitWrongs(d.querySelector('.pw').value).filter(w=>w!==correct);
+      if (!wr.length){ toast('請填至少一個錯誤說法'); return; }
+      const body=cs.slice(0,p.sel[0]).join('')+'['+wr[0]+']'+cs.slice(p.sel[1]+1).join('');
+      const c={ on:true, type:p.kind, q: isT ? body : p.a+'：'+body, correct, wrongs: wr.slice(0,3).join(' / '),
+                src: isT ? p.a : '', explain: d.querySelector('.pe').value.trim() || `應為「${correct}」。` };
+      if (!candOk(c)){ toast('這題格式有問題，請檢查'); return; }
+      CANDS.push(c); p.made++; p.sel=null; renderCands(); renderPairs(); saveDraft(); toast('已加入題目');
+    };
+    d.querySelector('.del').onclick=()=>{ PAIRS.splice(i,1); renderPairs(); saveDraft(); };
+    const mg=d.querySelector('.mg'); if(mg) mg.onclick=()=>{ const n=PAIRS[i+1]; p.a+=n.a; p.b+=n.b; p.sel=null; PAIRS.splice(i+1,1); renderPairs(); saveDraft(); };
+    box.appendChild(d);
+  });
+}
+$('pairClear').onclick=function(){ confirmBtn(this,'清空配對',()=>{ PAIRS=[]; renderPairs(); saveDraft(); }); };
+function renderTags(ss){
+  const cls = ss.flatMap(s=>s.split(/[，。！？；：、「」『』（）]+/)).filter(s=>s.length>=2);
+  const freq={};
+  cls.forEach(cl=>{ const cs=[...cl]; [2,4].forEach(n=>{ for(let i=0;i+n<=cs.length;i++){ const w=cs.slice(i,i+n).join(''); if([...w].every(isHan)) freq[w]=(freq[w]||0)+1; } }); });
+  let words=Object.keys(freq).filter(w=>freq[w]>=2);
+  cls.forEach(cl=>{ if([...cl].length<=4 && [...cl].every(isHan)) words.push(cl); });
+  cls.forEach(cl=>{ const cs=[...cl]; for(let i=0;i+2<=cs.length && words.length<100;i+=2){ const w=cs.slice(i,i+2).join(''); if([...w].every(isHan)) words.push(w); } });
+  words=[...new Set(words)].slice(0,120);
+  const box=$('tags'); box.innerHTML='';
+  words.forEach(w=>{ const b=document.createElement('button'); b.textContent=w; b.onclick=()=>openPicker(w); box.appendChild(b); });
+}
+let PK={ word:'', idx:-1, wrong:'' };
+function openPicker(w){
+  PK={ word:w, idx:-1, wrong:'' }; $('picker').classList.remove('hidden'); $('pkWord').textContent=w; $('pkWrongs').innerHTML=''; $('pkCustom').value='';
+  const box=$('pkChars'); box.innerHTML='';
+  [...w].forEach((c,i)=>{ const b=document.createElement('button'); b.textContent=c; b.onclick=()=>{
+    PK.idx=i; PK.wrong=''; [...box.children].forEach((x,j)=>x.classList.toggle('on',j===i));
+    const wb=$('pkWrongs'); wb.innerHTML='';
+    const ss=sibs(c); if(!ss.length) wb.innerHTML='<span class="note">字庫沒有這個字的易錯字，請自行輸入。</span>';
+    ss.forEach(s=>{ const x=document.createElement('button'); x.textContent=s; x.onclick=()=>{ PK.wrong=s; [...wb.children].forEach(y=>y.classList.toggle('on',y===x)); }; wb.appendChild(x); });
+  }; box.appendChild(b); });
+}
+$('pkAdd').onclick = ()=>{
+  const wrong = ([...$('pkCustom').value.trim()][0]) || PK.wrong;
+  if (PK.idx<0 || !wrong){ toast('請先選要寫錯的字和錯字'); return; }
+  CANDS.unshift(candFrom(PK.word, PK.idx, wrong, '圈詞')); renderCands(); saveDraft(); toast('已加入編輯區');
+};
+
+/* --- 3. 編輯區 --- */
+function splitWrongs(s){ s=String(s||''); return (s.includes('/')||s.includes('／') ? s.split(/[\/／]/) : s.split(/[\s,，、]+/)).map(x=>x.trim()).filter(Boolean); }
+function candToRaw(c){
+  const wrongs=splitWrongs(c.wrongs);
+  const r={ q:String(c.q).trim(), options:[String(c.correct).trim(), ...wrongs].slice(0,4), answer:0 };
+  if (String(c.explain||'').trim()) r.explain=c.explain.trim();
+  if (c.type) r.type=c.type;
+  if (String(c.src||'').trim()) r.src=c.src.trim();
+  return r;
+}
+function candOk(c){ const p=parseQ(candToRaw(c)); return !!p && !(c.type==='翻譯' && !String(c.src||'').trim()); }
+function renderCands(){
+  const box=$('cands'); box.innerHTML=''; $('candCount').textContent=CANDS.length;
+  if (!CANDS.length){ box.innerHTML='<div class="note" style="padding:6px">目前沒有題目。可以從上方載入題庫、分析課文或批次貼上。</div>'; return; }
+  CANDS.forEach((c,i)=>{
+    const d=document.createElement('div'); d.className='cand'+(candOk(c)?'':' bad');
+    d.innerHTML=`<input type="checkbox" ${c.on?'checked':''}>
+      <select data-k="type"><option value="">自動</option>${TYPES.map(t=>`<option ${c.type===t?'selected':''}>${t}</option>`).join('')}</select>
+      <input type="text" data-k="q" class="c-q" placeholder="題目（含錯字）">
+      <input type="text" data-k="correct" placeholder="正確字">
+      <input type="text" data-k="wrongs" placeholder="錯誤選項（用 / 分隔）">
+      <div style="display:flex;flex-direction:column;align-items:center"><button class="x up" title="上移">↑</button><button class="x dn" title="下移">↓</button><button class="x del" title="刪除">×</button></div>
+      <div class="r2"><input type="text" data-k="src" placeholder="原文（翻譯題用）"><input type="text" data-k="explain" placeholder="解析（選填）"></div>`;
+    d.querySelectorAll('input[type=text]').forEach(inp=>{ inp.value=c[inp.dataset.k]||''; inp.oninput=()=>{ c[inp.dataset.k]=inp.value; d.classList.toggle('bad', !candOk(c)); saveDraft(); }; });
+    d.querySelector('select').onchange=e=>{ c.type=e.target.value; d.classList.toggle('bad', !candOk(c)); saveDraft(); };
+    d.querySelector('input[type=checkbox]').onchange=e=>{ c.on=e.target.checked; saveDraft(); };
+    d.querySelector('.del').onclick=()=>{ CANDS.splice(i,1); renderCands(); saveDraft(); };
+    d.querySelector('.up').onclick=()=>{ if(i>0){ [CANDS[i-1],CANDS[i]]=[CANDS[i],CANDS[i-1]]; renderCands(); saveDraft(); } };
+    d.querySelector('.dn').onclick=()=>{ if(i<CANDS.length-1){ [CANDS[i+1],CANDS[i]]=[CANDS[i],CANDS[i+1]]; renderCands(); saveDraft(); } };
+    box.appendChild(d);
+  });
+}
+$('addBlank').onclick=()=>{ CANDS.unshift({ on:true, type:'', q:'', correct:'', wrongs:'', src:'', explain:'' }); renderCands(); };
+$('checkAll').onclick=()=>{ const all=CANDS.every(c=>c.on); CANDS.forEach(c=>c.on=!all); renderCands(); saveDraft(); };
+$('clearCands').onclick=()=>{ if(!CANDS.length) return; CANDS=[]; renderCands(); saveDraft(); };
+
+/* --- 4. 批次貼上 --- */
+function batch(mode){
+  const lines=$('batchText').value.split(/\r?\n/).filter(l=>l.trim());
+  let ok=[], skip=0;
+  lines.forEach((l,i)=>{
+    const f=l.split(/\t|\|/).map(s=>s.trim());
+    if (i===0 && f[0]==='題目') return;
+    const q=f[0], correct=f[1], wrongs=f.slice(2,5).filter(Boolean);
+    if (!q || !correct || !wrongs.length){ skip++; return; }
+    const c={ on:true, q, correct, wrongs:wrongs.join(' / '), explain:f[5]||'', type: TYPES.includes(f[6])?f[6]:'', src:f[7]||'' };
+    if (!candOk(c)){ skip++; return; }
+    ok.push(c);
+  });
+  CANDS = mode==='replace' ? ok : CANDS.concat(ok);
+  renderCands(); saveDraft();
+  $('batchMsg').textContent=`成功匯入 ${ok.length} 題，略過 ${skip} 列`;
+}
+$('batchAdd').onclick=()=>batch('add');
+$('batchReplace').onclick=()=>batch('replace');
+
+/* --- 匯出 --- */
+function picked(){ return CANDS.filter(c=>c.on && candOk(c)); }
+function download(obj, name){
+  const a=document.createElement('a'); a.href=URL.createObjectURL(new Blob([JSON.stringify(obj,(k,v)=>k==='_src'?undefined:v,2)],{type:'application/json'}));
+  a.download=name; document.body.appendChild(a); a.click(); a.remove(); setTimeout(()=>URL.revokeObjectURL(a.href),3000);
+}
+$('dlAll').onclick=()=>{
+  const b=mergeBank(); download(b, '題庫.json');
+  const n=b.subjects.reduce((x,s)=>x+s.lessons.length,0);
+  $('exMsg').textContent=`已下載整份題庫（共用／內建題庫＋本機修改，共 ${n} 課）。尚未按「儲存到本機題庫」的編輯不會包含在內。`;
+};
+$('dlJson').onclick=()=>{
+  if(!EDIT){ toast('請先打開一課'); return; }
+  const ps=picked(); if(!ps.length){ toast('沒有勾選可用的題目'); return; }
+  const name=curName()||'未命名課別';
+  download({ version:2, subjects:[{ name:$('mSubject').value.trim()||'國文', lessons:[{ name, questions:ps.map(candToRaw) }] }] }, name+'.json');
+  $('exMsg').textContent=`已下載 ${ps.length} 題`;
+};
+$('copyTsv').onclick=async()=>{
+  if(!EDIT){ toast('請先打開一課'); return; }
+  const ps=picked(); if(!ps.length){ toast('沒有勾選可用的題目'); return; }
+  const clean=s=>String(s||'').replace(/[\t\r\n]+/g,' ');
+  const rows=['題目\t正確答案\t錯誤選項1\t錯誤選項2\t錯誤選項3\t解析\t題型\t原文'].concat(ps.map(c=>{ const w=splitWrongs(c.wrongs); return [c.q,c.correct,w[0]||'',w[1]||'',w[2]||'',c.explain,c.type,c.src].map(clean).join('\t'); }));
+  const txt=rows.join('\n');
+  try{ await navigator.clipboard.writeText(txt); $('exMsg').textContent=`已複製 ${ps.length} 題，可直接貼到試算表`; }
+  catch(e){ $('batchText').value=txt; $('batchText').closest('details').open=true; $('exMsg').textContent='瀏覽器不允許自動複製，已放到批次貼上框，請手動複製'; }
+};
+$('tryPlay').onclick=()=>{
+  const ps=picked(); if(!ps.length){ toast('沒有勾選可用的題目'); return; }
+  saveDraft(); startGame(ps.map(candToRaw), '後台試玩：'+(curName()||'未命名'), null);
+};
+
+/* ================= 啟動 ================= */
+renderHome(); renderCollBtn();
+if (window.QBank) QBank.autoRefresh();
+</script>
+</body>
+</html>

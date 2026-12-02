@@ -1,0 +1,4 @@
+/vendor/*
+  Access-Control-Allow-Origin: *
+/qbank.js
+  Access-Control-Allow-Origin: *

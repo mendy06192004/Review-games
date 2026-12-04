@@ -26,6 +26,10 @@ const setDirty = v => { BK.dirty = v; };
 function leaveOK() { if (!BK.dirty) return true; if (!confirm('有尚未儲存的修改，確定要離開這一頁嗎？')) return false; BK.dirty = false; return true; }
 
 /* ============================== 共用 ============================== */
+const normT = x => String(x == null ? '' : x).replace(/\s+/g, '').toLowerCase();
+function dupKey(question, opts, ans) { const o = opts.map(normT); return normT(question) + '#' + o.slice().sort().join('|') + '#' + (o[ans] || ''); }
+const keyOfStored = q => dupKey(q.question, (Array.isArray(q.options) ? q.options : String(q.options || '').split('｜')), Number(q.answer) || 0);
+const keyOfIncoming = q => dupKey(q.q, q.options || [], Number(q.answer) || 0);
 const optsOf = q => Array.isArray(q.options) ? q.options : String(q.options || '').split('｜');
 const gName = g => g ? H.GRADE_SHORT[g] + '年級' : '';
 const gradeOpts = [['7', '七年級'], ['8', '八年級'], ['9', '九年級']];
@@ -63,7 +67,7 @@ function nav(view, extra) { if (!leaveOK()) return; Object.assign(BK, { view }, 
 
 function draw() {
   const el = root();
-  const tabs = [['folders', '題組'], ['all', '全部題目'], ['import', '匯入'], ['export', '匯出']];
+  const tabs = [['folders', '題組'], ['all', '全部題目'], ['import', '匯入'], ['export', '匯出'], ['tidy', '整理']];
   const tabOf = { folder: 'folders', edit: BK.editing && BK.editing.from === 'all' ? 'all' : 'folders', pick: 'folders' }[BK.view] || BK.view;
   const draft = readDraft();
   el.innerHTML = `<div class="bk-top"><h1 class="bk-h1">題庫</h1>
@@ -81,18 +85,20 @@ function draw() {
     if (a === 'restore') { const d = readDraft(); if (d) openEditor(d.data, d.from || 'folders', true); }
     if (a === 'discard') { if (confirm('確定捨棄這份草稿？')) { clearDraft(); draw(); } }
   };
-  ({ folders: viewFolders, folder: viewFolder, all: viewAll, pick: viewAll, import: viewImport, export: viewExport, edit: viewEdit })[BK.view]();
+  ({ folders: viewFolders, folder: viewFolder, all: viewAll, pick: viewAll, import: viewImport, export: viewExport, tidy: viewTidy, edit: viewEdit })[BK.view]();
 }
 
 /* ============================== 題組列表 ============================== */
 function viewFolders() {
   const v = $('#bkView');
-  const sets = BK.qsets.slice().sort((a, b) => (a.status === 'hidden') - (b.status === 'hidden') || String(a.subject).localeCompare(String(b.subject), 'zh-Hant') || String(a.name).localeCompare(String(b.name), 'zh-Hant'));
+  const sets = H.sortSets(BK.qsets);
   const groups = {}; sets.forEach(s => { const k = s.status === 'hidden' ? '已隱藏' : (s.subject || '未指定科目'); (groups[k] = groups[k] || []).push(s); });
+  const rank = k => k === '已隱藏' ? 99 : k === '未指定科目' ? 98 : (H.SUBJ_ORDER.indexOf(k) < 0 ? 50 : H.SUBJ_ORDER.indexOf(k));
+  const gkeys = Object.keys(groups).sort((a, b) => rank(a) - rank(b) || a.localeCompare(b, 'zh-Hant'));
   const unassigned = BK.questions.filter(q => q.status !== 'disabled' && !split(q.sets).some(id => qsetById(id))).length;
   v.innerHTML = `<p class="muted">題組就像資料夾：打開題組可以新增、挑選、移出題目；修改題組的年級、版本等設定，會整組套用到裡面的題目。到遊戲的「編輯」畫面勾選題組，遊戲就會用這些題目。</p>
     <div class="result-bar"><span>${sets.length} 個題組${unassigned ? `　・　<button class="link" data-f="unassigned">${unassigned} 題沒有放進任何題組</button>` : ''}</span><span style="flex:1"></span><button class="btn primary" data-f="new">＋ 新增題組</button></div>
-    ${Object.keys(groups).map(k => `<h3 class="bk-group">${esc(k)}</h3><div class="folder-grid">${groups[k].map(s => `
+    ${gkeys.map(k => `<h3 class="bk-group">${esc(k)}</h3><div class="folder-grid">${groups[k].map(s => `
       <button class="folder ${s.status === 'hidden' ? 'off' : ''}" data-open="${esc(s.id)}">
         <b>${esc(s.name)}</b><small>${esc(attrText(s)) || '（未設定屬性）'}</small>
         <span class="fc">${members(s.id).length} 題${(s.games || []).length ? `<span class="fg" title="${esc(s.games.map(g => g.title).join('、'))}">${s.games.length} 個遊戲使用中</span>` : ''}</span></button>`).join('')}</div>`).join('') || '<p class="empty">還沒有題組，按「新增題組」開始。</p>'}`;
@@ -101,6 +107,44 @@ function viewFolders() {
     if (b.dataset.open) return nav('folder', { folder: b.dataset.open });
     if (b.dataset.f === 'new') return nav('folder', { folder: '__new' });
     if (b.dataset.f === 'unassigned') { BK.af = { subject: '', grade: '', semester: '', version: '', set: '__none', q: '', status: 'active' }; return nav('all'); }
+  };
+}
+
+/* ============================== 題組：永久刪除、合併 ============================== */
+function openDelSet(s) {
+  const mem = BK.questions.filter(q => inSet(q, s.id)), solo = mem.filter(q => split(q.sets).length === 1);
+  H.openModal(`<h2>永久刪除題組</h2>
+    <p>「${esc(s.name)}」有 ${mem.length} 題${(s.games || []).length ? `，目前被 ${s.games.length} 個遊戲使用（${esc(s.games.map(g => g.title).join('、'))}），刪除後這些遊戲會少一個題組` : ''}。</p>
+    <p class="note warn">刪除後無法復原。建議先到「管理 → 備份」下載一份全站備份。</p>
+    <div class="stack">
+      <button class="btn danger" data-d="all">連同只屬於這個題組的 ${solo.length} 題一起刪除</button>
+      <button class="btn" data-d="set">只刪除題組，題目留在題庫${mem.length ? `（${mem.length} 題會變成「未分組」）` : ''}</button>
+      <button class="btn" data-d="cancel">取消</button></div>
+    ${mem.length - solo.length ? `<p class="muted small">另有 ${mem.length - solo.length} 題同時放在其他題組，這些題目一律只移出，不會被刪掉。</p>` : ''}`);
+  $('#modalBody').onclick = async e => {
+    const b = e.target.closest('[data-d]'); if (!b) return;
+    if (b.dataset.d === 'cancel') return H.closeModal();
+    H.busy(b, true, '刪除中…');
+    try {
+      const r = await H.apiPost('deleteQset', { id: s.id, withQuestions: b.dataset.d === 'all' });
+      H.closeModal(); setDirty(false); await reload(); H.load();
+      toast(`已刪除題組${r.deleted ? `與 ${r.deleted} 題` : ''}`); BK.view = 'folders'; BK.folder = null; draw();
+    } catch (err) { H.busy(b, false); toast(err.message); }
+  };
+}
+function openMerge(s) {
+  const others = H.sortSets(BK.qsets.filter(x => x.status !== 'hidden' && x.id !== s.id));
+  if (!others.length) return toast('沒有其他題組可以合併');
+  H.openModal(`<h2>合併題組</h2>
+    <p>把「${esc(s.name)}」的 ${members(s.id).length} 題放進另一個題組，然後<b>刪除「${esc(s.name)}」</b>這個題組。用到它的遊戲會改用目標題組。</p>
+    <form class="form" id="mgF"><label>合併到<select name="to">${others.map(x => `<option value="${esc(x.id)}">${esc(x.name)}（${members(x.id).length} 題）</option>`).join('')}</select></label>
+      <p class="note warn">題目的科目、年級等屬性不會被改動；合併後無法復原。</p>
+      <div class="actions"><button class="btn" type="button" id="mgX">取消</button><button class="btn primary" type="submit">合併</button></div></form>`);
+  $('#mgX').onclick = H.closeModal;
+  $('#mgF').onsubmit = async e => {
+    e.preventDefault(); const btn = e.target.querySelector('[type=submit]'), to = e.target.to.value; H.busy(btn, true, '合併中…');
+    try { const r = await H.apiPost('mergeQsets', { from: [s.id], to }); H.closeModal(); setDirty(false); await reload(); H.load(); toast(`已合併 ${r.moved} 題`); BK.folder = to; BK.view = 'folder'; draw(); window.scrollTo(0, 0); }
+    catch (err) { H.busy(btn, false); toast(err.message); }
   };
 }
 
@@ -119,7 +163,7 @@ function folderAttrsForm(s, isNew) {
     </div>
     <div id="fPick"></div>
     ${isNew ? '' : '<p class="muted small">修改科目、年級、學期、版本、單元後按「儲存」，會詢問是否一併套用到題組裡的題目。</p>'}
-    <div class="actions">${isNew ? '<button class="btn" type="button" data-f="cancel">取消</button>' : `<button class="btn danger" type="button" data-f="hide">${s.status === 'hidden' ? '取消隱藏' : '隱藏題組'}</button><span style="flex:1"></span>`}
+    <div class="actions">${isNew ? '<button class="btn" type="button" data-f="cancel">取消</button>' : `<button class="btn danger" type="button" data-f="hide">${s.status === 'hidden' ? '取消隱藏' : '隱藏題組'}</button>${s.status === 'hidden' ? '<button class="btn danger" type="button" data-f="delset">永久刪除題組</button>' : ''}<span style="flex:1"></span>`}
       <button class="btn primary" type="submit">${isNew ? '建立題組' : '儲存題組設定'}</button></div></form>`;
 }
 function wireFolderForm(f, s, isNew) {
@@ -170,6 +214,8 @@ function viewFolder() {
       <button class="btn" data-f="pick">從題庫挑題加入</button>
       <button class="btn" data-f="import">匯入到這個題組</button>
       <button class="btn" data-f="export">匯出</button>
+      <button class="btn" data-f="dup">複製題組</button>
+      <button class="btn" data-f="merge">合併到其他題組…</button>
       <span style="flex:1"></span>
       <span class="sel-bar" id="selBar"></span>
     </div>
@@ -184,6 +230,16 @@ function viewFolder() {
     if (a === 'pick') { BK.af = { subject: s.subject || '', grade: '', semester: '', version: '', set: '', q: '', status: 'active' }; return nav('pick', { pickFor: s.id }); }
     if (a === 'import') { BK.importTarget = s.id; return nav('import'); }
     if (a === 'export') { BK.exportSel = new Set([s.id]); return nav('export'); }
+    if (a === 'delset') return openDelSet(s);
+    if (a === 'dup') {
+      if (!leaveOK()) return;
+      if (!confirm(`複製「${s.name}」？會建立一個新題組，裡面的 ${members(s.id).length} 題也各複製一份（之後修改互不影響）。`)) return;
+      H.busy(b, true, '複製中…');
+      try { const r = await H.apiPost('duplicateQset', { id: s.id }); await reload(); H.load(); toast(`已複製 ${r.copied} 題`); BK.folder = r.qset.id; draw(); window.scrollTo(0, 0); }
+      catch (err) { H.busy(b, false); toast(err.message); }
+      return;
+    }
+    if (a === 'merge') return openMerge(s);
     if (a === 'hide') {
       if (!leaveOK()) return;
       H.busy(b, true);
@@ -211,7 +267,8 @@ function qTable(list, o) {
         <td class="muted small">${o.showSets ? esc(split(q.sets).map(id => (qsetById(id) || {}).name).filter(Boolean).join('、') || '（未分組）') : esc(attrText(q))}</td>
         <td class="acts"><button class="btn sm" data-qedit="${esc(q.qid)}">編輯</button>
           ${o.remove ? `<button class="btn sm" data-qrm="${esc(q.qid)}" title="從這個題組移出（題目仍在題庫）">移出</button>` : ''}
-          <button class="btn sm ${q.status === 'disabled' ? '' : 'danger'}" data-qtoggle="${esc(q.qid)}">${q.status === 'disabled' ? '啟用' : '停用'}</button></td></tr>`;
+          <button class="btn sm ${q.status === 'disabled' ? '' : 'danger'}" data-qtoggle="${esc(q.qid)}">${q.status === 'disabled' ? '啟用' : '停用'}</button>
+          ${q.status === 'disabled' ? `<button class="btn sm danger" data-qdel="${esc(q.qid)}" title="從題庫永久刪除，無法復原">永久刪除</button>` : ''}</td></tr>`;
     }).join('')}</table>
     ${pages > 1 ? `<div class="pager">${Array.from({ length: pages }, (_, i) => `<button class="chip ${i === o.page ? 'on' : ''}" data-qpage="${i}">${i + 1}</button>`).join('')}</div>` : ''}`;
 }
@@ -219,22 +276,30 @@ function selBarHTML(ctx) {
   const n = BK.sel.size;
   if (ctx.pickFor) { const s = qsetById(ctx.pickFor); return `<button class="btn primary" data-sa="pickadd" ${n ? '' : 'disabled'}>加入「${esc(s ? s.name : '')}」（${n} 題）</button>`; }
   if (!n) return '<span class="muted small">勾選題目可以批次處理</span>';
-  const others = BK.qsets.filter(s => s.status !== 'hidden' && s.id !== ctx.folder);
+  const others = H.sortSets(BK.qsets.filter(s => s.status !== 'hidden' && s.id !== ctx.folder));
+  const picked = BK.questions.filter(q => BK.sel.has(q.qid)), nOff = picked.filter(q => q.status === 'disabled').length;
   return `<span class="small">已選 ${n} 題：</span>
     <select id="selTo"><option value="">加入到題組…</option>${others.map(s => `<option value="${esc(s.id)}">${esc(s.name)}</option>`).join('')}</select>
-    ${ctx.folder ? `<button class="btn sm" data-sa="rm">移出這個題組</button>` : ''}
-    <button class="btn sm danger" data-sa="disable">停用</button>`;
+    ${ctx.folder ? `<select id="selMove"><option value="">移動到題組…</option>${others.map(s => `<option value="${esc(s.id)}">${esc(s.name)}</option>`).join('')}</select><button class="btn sm" data-sa="rm">移出這個題組</button>` : ''}
+    ${n - nOff ? '<button class="btn sm danger" data-sa="disable">停用</button>' : ''}
+    ${nOff ? `<button class="btn sm danger" data-sa="delete">永久刪除已停用的 ${nOff} 題</button>` : ''}`;
 }
 function wireTable(v, list, ctx) {
-  const bar = () => { const el = $('#selBar'); if (el) { el.innerHTML = selBarHTML(ctx); const to = $('#selTo'); if (to) to.onchange = () => batch('add', to.value); } };
+  const bar = () => { const el = $('#selBar'); if (el) { el.innerHTML = selBarHTML(ctx); const to = $('#selTo'); if (to) to.onchange = () => batch('add', to.value); const mv = $('#selMove'); if (mv) mv.onchange = () => batch('move', mv.value); } };
   const batch = async (act, target) => {
-    const qids = [...BK.sel]; if (!qids.length || (act === 'add' && !target)) return;
+    const qids = [...BK.sel]; if (!qids.length || ((act === 'add' || act === 'move') && !target)) return;
     try {
       if (act === 'add' || act === 'pickadd') await H.apiPost('setMembership', { qids, add: target || ctx.pickFor });
+      if (act === 'move') { await H.apiPost('setMembership', { qids, add: target, remove: ctx.folder }); }
+      if (act === 'delete') {
+        const off = qids.filter(id => (BK.questions.find(q => q.qid === id) || {}).status === 'disabled');
+        if (!confirm(`永久刪除 ${off.length} 題已停用的題目？\n刪除後無法復原。`)) return;
+        await H.apiPost('deleteQuestions', { qids: off });
+      }
       if (act === 'rm') { if (!confirm(`把 ${qids.length} 題移出這個題組？（題目仍保留在題庫）`)) return; await H.apiPost('setMembership', { qids, remove: ctx.folder }); }
       if (act === 'disable') { if (!confirm(`停用 ${qids.length} 題？停用後遊戲不會再出這些題目。`)) return; await H.apiPost('saveQuestions', { rows: qids.map(id => ({ ...BK.questions.find(q => q.qid === id), status: 'disabled' })) }); }
       await reload(); H.load(); BK.sel.clear();
-      toast({ add: '已加入題組', pickadd: '已加入題組', rm: '已移出', disable: '已停用' }[act]);
+      toast({ add: '已加入題組', pickadd: '已加入題組', move: '已移動', rm: '已移出', disable: '已停用', delete: '已永久刪除' }[act]);
       if (act === 'pickadd') { BK.view = 'folder'; BK.folder = ctx.pickFor; BK.pickFor = null; }
       draw();
     } catch (err) { toast(err.message); }
@@ -259,6 +324,13 @@ async function tableClick(e, list, ctx) {
   }
   if (d.qrm) {
     try { await H.apiPost('setMembership', { qids: [d.qrm], remove: ctx.folder }); await reload(); H.load(); toast('已移出（題目仍在題庫）'); draw(); } catch (err) { toast(err.message); }
+  }
+  if (d.qdel) {
+    const q = BK.questions.find(x => x.qid === d.qdel);
+    if (!q || !confirm('永久刪除這一題？刪除後無法復原。')) return;
+    H.busy(b, true);
+    try { await H.apiPost('deleteQuestions', { qids: [q.qid] }); await reload(); H.load(); toast('已永久刪除'); draw(); }
+    catch (err) { H.busy(b, false); toast(err.message); }
   }
   if (d.qtoggle) {
     const q = BK.questions.find(x => x.qid === d.qtoggle), st = q.status === 'disabled' ? 'active' : 'disabled';
@@ -291,7 +363,7 @@ function viewAll() {
   v.innerHTML = `${pick ? `<button class="link" data-f="back">← 回題組「${esc(target ? target.name : '')}」</button><h2 class="bk-h2">從題庫挑題加入「${esc(target ? target.name : '')}」</h2>` : ''}
     <form class="bk-filter" id="aF">
       ${sel('subject', subjectsPresent(), f.subject, '全部科目')}${sel('grade', gradeOpts, f.grade, '全部年級')}${sel('semester', semOpts, f.semester, '全部學期')}${sel('version', VERSIONS, f.version, '全部版本')}
-      ${sel('set', [['__none', '（未分組）']].concat(BK.qsets.filter(s => s.status !== 'hidden').map(s => [s.id, s.name])), f.set, '全部題組')}
+      ${sel('set', [['__none', '（未分組）']].concat(H.sortSets(BK.qsets.filter(s => s.status !== 'hidden')).map(s => [s.id, s.name])), f.set, '全部題組')}
       <input type="search" name="q" placeholder="搜尋題目、選項、單元" value="${esc(f.q)}">
       ${pick ? '' : sel('status', [['active', '啟用中'], ['disabled', '已停用'], ['all', '全部']], f.status)}
     </form>
@@ -345,7 +417,7 @@ function viewEdit() {
       </div>
       <div id="qPick"></div>
       <label>放在哪些題組<span class="hint">可以複選</span>
-        <div class="set-chips">${BK.qsets.filter(s => s.status !== 'hidden' || mySets.has(s.id)).map(s => `<label class="chip-cb"><input type="checkbox" name="set" value="${esc(s.id)}" ${mySets.has(s.id) ? 'checked' : ''}> ${esc(s.name)}</label>`).join('') || '<span class="muted">還沒有題組</span>'}</div></label>
+        <div class="set-chips">${H.sortSets(BK.qsets.filter(s => s.status !== 'hidden' || mySets.has(s.id))).map(s => `<label class="chip-cb"><input type="checkbox" name="set" value="${esc(s.id)}" ${mySets.has(s.id) ? 'checked' : ''}> ${esc(s.name)}</label>`).join('') || '<span class="muted">還沒有題組</span>'}</div></label>
       <div class="symbar" id="symbar">${SYMBOLS.map(([t, v], i) => `<button type="button" data-sym="${i}" title="${esc(v)}">${esc(t)}</button>`).join('')}<span class="muted small">先點要輸入的欄位，再按符號</span></div>
       <label>題目 *<textarea name="question" data-field="q" rows="3" placeholder="數學式用 $…$ 包起來，例如 $\\dfrac{1}{2}$；化學式 $\\ce{H2O}$">${esc(q.question || '')}</textarea></label>
       <div class="preview-box"><small class="muted">預覽</small><div id="pvQ" class="pv"></div></div>
@@ -511,7 +583,7 @@ function parseJSONBank(text) {
 }
 function viewImport() {
   const v = $('#bkView'), tgt = BK.importTarget || '';
-  const sets = BK.qsets.filter(s => s.status !== 'hidden');
+  const sets = H.sortSets(BK.qsets.filter(s => s.status !== 'hidden'));
   v.innerHTML = `<p class="muted">格式與「藝術就是爆炸」「學科卡牌對決」「屎拔拉稀」相同，從這些遊戲匯出的檔案可以直接匯入。</p>
     <div class="tabs"><button class="on" data-imode="tsv">試算表貼上</button><button data-imode="json">JSON 檔（version 2）</button></div>
     <form class="form" id="iF">
@@ -582,8 +654,17 @@ function viewImport() {
   f.onsubmit = async e => {
     e.preventDefault();
     let data; try { data = collect(); } catch (err) { return toast(err.message); }
-    const lessons = data.lessons.filter(l => l.questions.length);
+    let lessons = data.lessons.filter(l => l.questions.length);
     if (!lessons.length) return toast('沒有可匯入的題目');
+    {   // 和題庫裡現有的題目比對，找出重複
+      const have = new Set(BK.questions.map(keyOfStored)), total = lessons.reduce((a, l) => a + l.questions.length, 0);
+      const fresh = lessons.map(l => ({ ...l, questions: l.questions.filter(q => !have.has(keyOfIncoming(q))) })).filter(l => l.questions.length);
+      const freshN = fresh.reduce((a, l) => a + l.questions.length, 0), dup = total - freshN;
+      if (dup && confirm(`有 ${dup} 題和題庫裡現有的題目重複（題目和選項都一樣）。\n\n按「確定」＝略過重複的，只匯入 ${freshN} 題\n按「取消」＝全部 ${total} 題都匯入`)) {
+        if (!freshN) return toast('這些題目都已經在題庫裡了，沒有匯入');
+        lessons = fresh;
+      }
+    }
     const meta = { subject: f.subject.value, sub: f.sub.value, grade: f.grade.value, semester: f.semester.value, version: f.version.value, unit: f.unit.value.trim() };
     if (lessons.some(l => !meta.subject && !l.subject)) return toast('請選科目');
     const target = f.target.value;
@@ -618,11 +699,77 @@ function viewImport() {
   };
 }
 
+/* ============================== 整理：重複題、空題組 ============================== */
+function viewTidy() {
+  const v = $('#bkView');
+  const empty = BK.qsets.filter(s => s.status !== 'hidden' && !members(s.id).length && !(s.games || []).length);
+  const emptyUsed = BK.qsets.filter(s => !members(s.id).length && (s.games || []).length);
+  const none = BK.questions.filter(q => q.status !== 'disabled' && !split(q.sets).some(id => qsetById(id))).length;
+  const off = BK.questions.filter(q => q.status === 'disabled').length;
+  const D = BK.dup;
+  v.innerHTML = `<p class="muted">定期整理，題庫才不會越來越亂。刪除之前建議先到「管理 → 備份」下載一份全站備份。</p>
+    <h3>重複的題目</h3>
+    <p class="muted small">題目文字和選項都一樣的，視為重複（忽略空白與大小寫）。刪除重複題時，會先把它所屬的題組加到保留下來的那一題上，所以題組裡不會少題。</p>
+    <div class="actions" style="justify-content:flex-start"><button class="btn primary" data-t="scan">${D ? '重新檢查' : '開始檢查'}</button></div>
+    <div id="dupBox">${D ? dupHTML(D) : ''}</div>
+    <h3>空的題組</h3>
+    ${empty.length ? `<p class="muted small">裡面沒有任何題目、也沒有遊戲在用的題組：</p><div class="tidy-list">${empty.map(s => `<div class="ws"><div class="nm"><b>${esc(s.name)}</b><small>${esc(attrText(s))}</small></div><button class="btn sm danger" data-t="delempty" data-id="${esc(s.id)}">刪除</button></div>`).join('')}</div>` : '<p class="muted">沒有。</p>'}
+    ${emptyUsed.length ? `<p class="note warn">有 ${emptyUsed.length} 個沒有題目的題組正被遊戲使用（${esc(emptyUsed.map(s => s.name).join('、'))}），請先確認再處理。</p>` : ''}
+    <h3>其他</h3>
+    <p>${none ? `<button class="link" data-t="none">${none} 題沒有放進任何題組</button>` : '所有題目都有放進題組。'}　${off ? `<button class="link" data-t="off">${off} 題已停用（可以逐題決定要不要永久刪除）</button>` : ''}</p>`;
+  v.onclick = async e => {
+    const b = e.target.closest('[data-t]'); if (!b) return;
+    const a = b.dataset.t;
+    if (a === 'scan') { BK.dup = scanDup(); return viewTidy(); }
+    if (a === 'none') { BK.af = { subject: '', grade: '', semester: '', version: '', set: '__none', q: '', status: 'active' }; return nav('all'); }
+    if (a === 'off') { BK.af = { subject: '', grade: '', semester: '', version: '', set: '', q: '', status: 'disabled' }; return nav('all'); }
+    if (a === 'delempty') {
+      const s = qsetById(b.dataset.id); if (!s || !confirm(`刪除空題組「${s.name}」？`)) return;
+      H.busy(b, true);
+      try { await H.apiPost('deleteQset', { id: s.id, withQuestions: false }); await reload(); H.load(); toast('已刪除'); viewTidy(); } catch (err) { H.busy(b, false); toast(err.message); }
+    }
+    if (a === 'dupdel') return deleteDups(b);
+  };
+  v.onchange = e => {
+    const c = e.target.dataset.dk; if (c == null) return;
+    e.target.checked ? BK.dup.del.add(c) : BK.dup.del.delete(c);
+    const n = $('#dupN'); if (n) n.textContent = BK.dup.del.size;
+  };
+}
+function scanDup() {
+  const map = new Map();
+  BK.questions.forEach(q => { const k = keyOfStored(q); if (!map.has(k)) map.set(k, []); map.get(k).push(q); });
+  const groups = [...map.values()].filter(g => g.length > 1).map(g => g.slice().sort((a, b) => (a.status === 'disabled') - (b.status === 'disabled') || String(a.updatedAt).localeCompare(String(b.updatedAt))));
+  const del = new Set(); groups.forEach(g => g.slice(1).forEach(q => del.add(q.qid)));   // 預設每組留第一題
+  return { groups, del };
+}
+function dupHTML(D) {
+  if (!D.groups.length) return '<p class="note">沒有找到重複的題目。</p>';
+  return `<p class="note">找到 ${D.groups.length} 組重複。勾選的會被刪除，每組預設保留第一題（可以自己調整，但每組至少要留一題）。</p>
+    ${D.groups.map((g, gi) => `<div class="dup"><div class="dup-q">${esc(g[0].question)}</div>${g.map(q => `<label class="dup-r"><input type="checkbox" data-dk="${esc(q.qid)}" ${D.del.has(q.qid) ? 'checked' : ''}> 刪除　<span class="muted small">${esc(split(q.sets).map(id => (qsetById(id) || {}).name).filter(Boolean).join('、') || '（未分組）')}${q.status === 'disabled' ? '・已停用' : ''}${attrText(q) ? '・' + esc(attrText(q)) : ''}</span></label>`).join('')}</div>`).join('')}
+    <div class="actions" style="justify-content:flex-start"><button class="btn danger" data-t="dupdel">刪除勾選的 <span id="dupN">${D.del.size}</span> 題</button></div>`;
+}
+async function deleteDups(btn) {
+  const D = BK.dup; if (!D || !D.del.size) return toast('沒有勾選要刪除的題目');
+  for (const g of D.groups) if (g.every(q => D.del.has(q.qid))) return toast('有一組全部都被勾選了，每組至少要保留一題');
+  if (!confirm(`永久刪除 ${D.del.size} 題重複的題目？\n刪除後無法復原。`)) return;
+  H.busy(btn, true, '處理中…');
+  try {
+    for (const g of D.groups) {   // 先把要刪的題目所屬題組，加到保留的那題
+      const keep = g.find(q => !D.del.has(q.qid)), have = new Set(split(keep.sets));
+      const want = new Set(); g.filter(q => D.del.has(q.qid)).forEach(q => split(q.sets).forEach(id => { if (!have.has(id) && qsetById(id)) want.add(id); }));
+      for (const id of want) await H.apiPost('setMembership', { qids: [keep.qid], add: id });
+    }
+    const r = await H.apiPost('deleteQuestions', { qids: [...D.del] });
+    BK.dup = null; await reload(); H.load(); toast(`已刪除 ${r.deleted} 題`); draw();
+  } catch (err) { H.busy(btn, false); toast(err.message); }
+}
+
 /* ============================== 匯出 ============================== */
 function viewExport() {
   const v = $('#bkView');
   BK.exportSel = BK.exportSel || new Set();
-  const sets = BK.qsets.filter(s => s.status !== 'hidden');
+  const sets = H.sortSets(BK.qsets.filter(s => s.status !== 'hidden'));
   v.innerHTML = `<p class="muted">匯出的 JSON（含圖片）可以直接匯入「藝術就是爆炸」「學科卡牌對決」「屎拔拉稀」的題庫編輯器，也可以當備份。</p>
     <h3>選擇要匯出的題組</h3>
     <div class="qs-pick">${sets.map(s => `<label><input type="checkbox" data-xs="${esc(s.id)}" ${BK.exportSel.has(s.id) ? 'checked' : ''}> <span>${esc(s.name)} <small class="muted">${members(s.id).length} 題</small></span></label>`).join('') || '<span class="muted">還沒有題組</span>'}</div>

@@ -12,6 +12,8 @@ const CATS = [
   { id: '休閒', subjects: ['休閒遊戲'] }
 ];
 const SUBS = { 自然: ['生物', '理化'], 社會: ['地理', '歷史', '公民'] };
+const SUBJ_ORDER = ['國文', '英文', '數學', '自然', '社會'];   // 一律照這個順序排列
+const NEW_DAYS = 14;                                           // 幾天內新增的遊戲標示「新」
 const GRADE_NAME = { '7': '七年級', '8': '八年級', '9': '九年級' };
 const GRADE_SHORT = { '7': '七', '8': '八', '9': '九' };
 const DIFFS = ['基礎', '一般', '進階'];
@@ -21,7 +23,8 @@ const params = new URLSearchParams(location.search);
 const STUDENT = params.get('mode') === 'student';
 
 /* ============================== 狀態 ============================== */
-let DB = { games: [], worksheets: [], settings: {}, qsets: [] };
+let DB = { games: [], worksheets: [], settings: {}, qsets: [], notes: [] };
+let REORDER = false;
 let loadedAt = null, loadError = '';
 let PASS = sessionStorage.getItem(LS.pass) || localStorage.getItem(LS.pass) || '';
 let FAVS = new Set(readJSON(LS.favs, []));
@@ -43,6 +46,27 @@ function writeJSON(k, v) { try { localStorage.setItem(k, JSON.stringify(v)); } c
 const split = s => String(s || '').split(/[,，、]/).map(x => x.trim()).filter(Boolean);
 const isTeacher = () => !!PASS;
 const catOf = subj => (CATS.find(c => c.subjects.includes(subj)) || {}).id || '';
+const gCat = g => g.category || catOf(g._subjects[0]) || (g._all ? '學科' : '');
+const subjMatch = (g, s) => g._subjects.includes(s) || (g._all && SUBJ_ORDER.includes(s));
+const isNewGame = g => g.createdAt && Date.now() - new Date(g.createdAt).getTime() < NEW_DAYS * 86400000;
+/* 題組排序：科目（國英數自社）→ 分科 → 年級 → 學期 → 課次（數字） → 版本 → 名稱 */
+const cn = { 一: 1, 二: 2, 三: 3, 四: 4, 五: 5, 六: 6, 七: 7, 八: 8, 九: 9, 十: 10 };
+function cnNum(t) { t = String(t); if (t === '十') return 10; if (t.length === 2 && t[0] === '十') return 10 + cn[t[1]]; if (t.length === 2 && t[1] === '十') return cn[t[0]] * 10; if (t.length === 3) return cn[t[0]] * 10 + cn[t[2]]; return cn[t] || 0; }
+function unitKey(s) {
+  s = String(s || '').replace(/第([一二三四五六七八九十]+)/g, (_, c) => '第' + cnNum(c));
+  const m = s.match(/(\d+)\s*[-－–.]\s*(\d+)/) || s.match(/(\d+)/);
+  return m ? [Number(m[1]), Number(m[2] || 0)] : [9999, 0];
+}
+const subjRank = x => { const i = SUBJ_ORDER.indexOf(x); return i < 0 ? 50 : i; };
+function qsetCmp(a, b) {
+  const sb = x => (SUBS[x.subject] || []).indexOf(x.sub);
+  const ua = unitKey(a.unit || a.name), ub = unitKey(b.unit || b.name);
+  return ((a.status === 'hidden') - (b.status === 'hidden')) || subjRank(a.subject) - subjRank(b.subject) || String(a.subject || '').localeCompare(String(b.subject || ''), 'zh-Hant')
+    || (sb(a) < 0 ? 99 : sb(a)) - (sb(b) < 0 ? 99 : sb(b)) || (Number(a.grade) || 99) - (Number(b.grade) || 99)
+    || ({ 上: 1, 下: 2 }[a.semester] || 9) - ({ 上: 1, 下: 2 }[b.semester] || 9) || ua[0] - ub[0] || ua[1] - ub[1]
+    || String(a.version || '').localeCompare(String(b.version || ''), 'zh-Hant') || String(a.name || '').localeCompare(String(b.name || ''), 'zh-Hant', { numeric: true });
+}
+const sortSets = list => list.slice().sort(qsetCmp);
 const subjColor = s => `var(--c-${s}, #9ca3af)`;
 let toastT;
 function toast(msg, ms = 2600) { const t = $('#toast'); t.textContent = msg; t.classList.add('show'); clearTimeout(toastT); toastT = setTimeout(() => t.classList.remove('show'), ms); }
@@ -54,7 +78,9 @@ function platformOf(url) {
   return '';
 }
 function normGame(g) {
-  return { ...g, _qsets: split(g.qsets), studentVisible: !(g.studentVisible === false || String(g.studentVisible).toUpperCase() === 'FALSE'), _grades: split(g.grades), _tags: split(g.tags) };
+  const subs = split(g.subject), qs = split(g.qsets), o = g.order === '' || g.order == null ? NaN : Number(g.order);
+  return { ...g, _qsets: qs, studentVisible: !(g.studentVisible === false || String(g.studentVisible).toUpperCase() === 'FALSE'), _grades: split(g.grades), _tags: split(g.tags),
+    _subjects: subs, _all: subs.includes('全科'), _bank: String(g.bank).toUpperCase() === 'TRUE' || qs.length > 0, _order: isNaN(o) ? Infinity : o };
 }
 function qsetNames(g) { return g._qsets.map(id => (DB.qsets.find(s => s.id === id) || { name: '（已移除的題組）' }).name).join('、'); }
 function launchURL(g) { return g._qsets.length && /^games\//.test(g.url) ? g.url + (g.url.includes('?') ? '&' : '?') + 'gid=' + encodeURIComponent(g.id) : g.url; }
@@ -83,12 +109,12 @@ async function load(force) {
   const cache = readJSON(LS.cache, null);
   if (cache && !force) { setDB(cache.data, cache.at); render(); }
   if (DEMO) {
-    setDB({ games: (window.SEED_GAMES || []).map((g, i) => ({ ...g, id: 'demo' + i, status: 'published', createdAt: '2026-11-26T00:00:00Z' })), worksheets: [], settings: {} }, new Date().toISOString());
+    setDB({ games: (window.SEED_GAMES || []).map((g, i) => ({ ...g, id: 'demo' + i, status: 'published', createdAt: '2026-11-26T00:00:00Z' })), worksheets: [], settings: {}, notes: [] }, new Date().toISOString());
     render(); return;
   }
   try {
     const j = await apiGet({ action: 'list', t: Date.now() });
-    const data = { games: j.games, worksheets: j.worksheets, settings: j.settings, qsets: j.qsets || [] };
+    const data = { games: j.games, worksheets: j.worksheets, settings: j.settings, qsets: j.qsets || [], notes: j.notes || [] };
     const at = new Date().toISOString();
     writeJSON(LS.cache, { data, at });
     loadError = ''; setDB(data, at);
@@ -99,7 +125,7 @@ async function load(force) {
   if (isTeacher()) refreshPendingCount();
 }
 function setDB(data, at) {
-  DB = { games: (data.games || []).map(normGame), worksheets: data.worksheets || [], settings: data.settings || {}, qsets: data.qsets || [] };
+  DB = { games: (data.games || []).map(normGame), worksheets: data.worksheets || [], settings: data.settings || {}, qsets: data.qsets || [], notes: data.notes || [] };
   loadedAt = at;
 }
 
@@ -115,14 +141,14 @@ function baseList() {
 }
 function matchText(g, q) {
   if (!q) return true;
-  const hay = [g.title, g.subject, g.sub, g.unit, g.tags, g.description, g.author].join(' ').toLowerCase();
+  const hay = [g.title, g.subject, g._all ? '全科 國文 英文 數學 自然 社會' : '', g.sub, g.unit, g.tags, g.description, g.author].join(' ').toLowerCase();
   return q.toLowerCase().split(/\s+/).filter(Boolean).every(w => hay.includes(w));
 }
 function filtered(skipTags) {
   let L = baseList().filter(g => {
-    if (F.cat !== 'all' && (g.category || catOf(g.subject)) !== F.cat) return false;
-    if (F.subject && g.subject !== F.subject) return false;
-    if (F.sub && g.sub !== F.sub) return false;
+    if (F.cat !== 'all' && gCat(g) !== F.cat) return false;
+    if (F.subject && !subjMatch(g, F.subject)) return false;
+    if (F.sub && !(g.sub === F.sub || (!g.sub && (g._all || g._subjects.length > 1)))) return false;
     if (F.grades.size) {
       const none = F.grades.has('none') && !g._grades.length;
       if (!none && !g._grades.some(x => F.grades.has(x))) return false;
@@ -131,6 +157,7 @@ function filtered(skipTags) {
     if (F.fav && !FAVS.has(g.id)) return false;
     return matchText(g, F.q);
   });
+  if (F.sort === 'default') L = L.map((g, i) => [g, i]).sort((a, b) => (a[0]._order - b[0]._order) || (a[1] - b[1])).map(x => x[0]);
   if (F.sort === 'title') L = L.slice().sort((a, b) => a.title.localeCompare(b.title, 'zh-Hant'));
   if (F.sort === 'new') L = L.slice().sort((a, b) => String(b.createdAt).localeCompare(String(a.createdAt)));
   return L;
@@ -145,7 +172,7 @@ function syncURL() {
   if (F.tags.size) p.set('tag', [...F.tags].join(','));
   if (F.q) p.set('q', F.q);
   const s = p.toString();
-  history.replaceState(null, '', location.pathname + (s ? '?' + s : '') + (location.hash === '#bank' ? '#bank' : ''));
+  history.replaceState(null, '', location.pathname + (s ? '?' + s : '') + (location.hash === '#bank' || location.hash === '#tools' ? location.hash : ''));
 }
 
 /* ============================== 畫面 ============================== */
@@ -156,11 +183,13 @@ function render() {
   badge.hidden = !(STUDENT || DEMO || isTeacher());
   badge.textContent = STUDENT ? `學生版${SGRADE ? '・' + GRADE_NAME[SGRADE] : ''}` : DEMO ? '示範模式' : '老師模式';
   renderTop();
-  const needGrade = STUDENT && !SGRADE, bank = onBank();
-  $('#gradePick').hidden = !needGrade || bank;
-  $('#hub').hidden = needGrade || bank;
+  const needGrade = STUDENT && !SGRADE, bank = onBank(), tools = onTools();
+  $('#gradePick').hidden = !needGrade || bank || tools;
+  $('#hub').hidden = needGrade || bank || tools;
   $('#bankPage').hidden = !bank;
+  $('#toolsPage').hidden = !tools;
   if (bank) { if (window.renderBankPage) window.renderBankPage(); }
+  else if (tools) { if (window.renderToolsPage) window.renderToolsPage(); }
   else if (!needGrade) { renderCats(); renderFilters(); renderGrid(); }
   $('#foot').innerHTML = [
     DEMO ? '示範模式：資料為內建清單，尚未連接 Google 試算表' : '',
@@ -178,6 +207,7 @@ function renderTop() {
   } else {
     a.push(`<button class="btn" data-act="add">＋ ${isTeacher() ? '新增遊戲' : '投稿遊戲'}</button>`);
     a.push(`<button class="btn" data-act="studentLink">學生版連結</button>`);
+    a.push(onTools() ? `<a class="btn primary" href="#">← 遊戲列表</a>` : `<button class="btn" data-act="tools">工具箱</button>`);
     if (isTeacher()) {
       a.push(onBank() ? `<a class="btn primary" href="#">← 遊戲列表</a>` : `<button class="btn" data-act="bank">題庫</button>`);
       a.push(`<button class="btn" data-act="admin">管理${pendingCount ? ` <span class="dot-badge">${pendingCount}</span>` : ''}</button>`);
@@ -188,7 +218,7 @@ function renderTop() {
 }
 
 function renderCats() {
-  const counts = {}; baseList().forEach(g => { const c = g.category || catOf(g.subject); counts[c] = (counts[c] || 0) + 1; });
+  const counts = {}; baseList().forEach(g => { const c = gCat(g); counts[c] = (counts[c] || 0) + 1; });
   const items = [['all', '全部']].concat(CATS.map(c => [c.id, c.id]));
   $('#cats').innerHTML = items.map(([id, nm]) => `<button data-cat="${esc(id)}" class="${F.cat === id ? 'on' : ''}">${esc(nm)}${id !== 'all' ? ` <small class="muted">${counts[id] || 0}</small>` : ''}</button>`).join('');
 }
@@ -196,7 +226,7 @@ function renderCats() {
 function renderFilters() {
   const cat = CATS.find(c => c.id === F.cat);
   const subjects = cat ? cat.subjects : CATS.flatMap(c => c.subjects);
-  const present = new Set(baseList().map(g => g.subject));
+  const present = new Set(); baseList().forEach(g => { g._subjects.forEach(x => present.add(x)); if (g._all) SUBJ_ORDER.forEach(x => present.add(x)); });
   const subjList = subjects.filter(s => present.has(s));
   $('#subjRow').innerHTML = subjList.length > 1 ? `<span class="lbl">科目</span>` + chip('', '全部', !F.subject, 'subject') + subjList.map(s => chip(s, s, F.subject === s, 'subject')).join('') : '';
   const subs = SUBS[F.subject];
@@ -205,6 +235,8 @@ function renderFilters() {
   $('#tagRow').innerHTML = '';   // 標籤不再顯示（資料保留給搜尋用）
   const hasF = F.cat !== 'all' || F.subject || F.sub || F.grades.size || F.tags.size || F.q || F.fav;
   $('#clearF').hidden = !hasF;
+  $('#reorderBtn').hidden = !(isTeacher() && !STUDENT && F.sort === 'default');
+  $('#reorderBtn').textContent = REORDER ? '完成排序' : '調整順序';
   $('#q').value = F.q;
 }
 function chip(val, label, on, kind) { return `<button class="chip ${on ? 'on' : ''}" data-${kind}="${esc(val)}">${esc(label)}</button>`; }
@@ -218,18 +250,22 @@ function renderGrid() {
     const grades = g._grades.length ? g._grades.map(x => GRADE_SHORT[x] || x).join('、') + '年級' : '不分年級';
     const plat = platformOf(g.url);
     const nWs = wsCount[g.id] || 0;
-    return `<article class="card" style="--sc:${subjColor(g.subject)}">
+    const subjLabel = g._all ? '全科' : g._subjects.join('・'), oneSub = !g._all && g._subjects.length === 1;
+    const reo = REORDER && isTeacher() && !STUDENT && F.sort === 'default';
+    return `<article class="card" style="--sc:${subjColor(g._subjects.find(x => x !== '全科') || '')}">
       <div class="bar"></div>
       ${g.thumbnail ? `<div class="thumb" style="background-image:url('${esc(g.thumbnail)}')"></div>` : ''}
       <button class="fav ${FAVS.has(g.id) ? 'on' : ''}" data-favid="${esc(g.id)}" aria-label="收藏">${FAVS.has(g.id) ? '★' : '☆'}</button>
       <div class="body">
         <h3>${esc(g.title)}</h3>
         <div class="meta">
-          <span class="pill subj">${esc(g.subject)}${g.sub ? '・' + esc(g.sub) : ''}</span>
+          ${isNewGame(g) ? '<span class="pill new">新</span>' : ''}
+          <span class="pill subj">${esc(subjLabel)}${g.sub && oneSub ? '・' + esc(g.sub) : ''}</span>
           <span class="pill">${esc(grades)}</span>
           ${g.difficulty ? `<span class="pill">${esc(g.difficulty)}</span>` : ''}
           ${!STUDENT && plat ? `<span class="pill">${esc(plat)}</span>` : ''}
           ${!STUDENT && g._qsets.length ? `<span class="pill qb" title="${esc(qsetNames(g))}">題庫 ${g._qsets.length} 組</span>` : ''}
+          ${!STUDENT && isTeacher() && g._bank && !g._qsets.length ? `<span class="pill qb0" title="這個遊戲可以共用題庫，但還沒指定題組">可用題庫・未指定</span>` : ''}
           ${!STUDENT && isTeacher() && !g.studentVisible ? `<span class="pill off">學生不可見</span>` : ''}
         </div>
         ${g.unit ? `<div class="unit">${esc(g.unit)}</div>` : ''}
@@ -240,8 +276,9 @@ function renderGrid() {
       <div class="foot">
         ${g.url ? `<a class="btn primary" href="${esc(launchURL(g))}" target="_blank" rel="noopener">開始遊戲</a>` : `<span class="pill warn">連結待補</span>`}
         <span class="grow"></span>
+        ${reo ? `<button class="btn sm" data-mv="-1" data-id="${esc(g.id)}">◀ 前移</button><button class="btn sm" data-mv="1" data-id="${esc(g.id)}">後移 ▶</button>` : `
         ${!STUDENT && (nWs || isTeacher()) ? `<button class="btn sm" data-ws="${esc(g.id)}">學習單${nWs ? ' ' + nWs : ''}</button>` : ''}
-        ${!STUDENT && isTeacher() ? `<button class="btn sm" data-edit="${esc(g.id)}">編輯</button>` : ''}
+        ${!STUDENT && isTeacher() ? `<button class="btn sm" data-edit="${esc(g.id)}">編輯</button>` : ''}`}
       </div>
     </article>`;
   }).join('');
@@ -260,13 +297,27 @@ document.addEventListener('click', e => {
   if (d.grade != null && t.closest('#gradeRow')) { F.grades.has(d.grade) ? F.grades.delete(d.grade) : F.grades.add(d.grade); return rerender(); }
   if (d.tag != null && (t.closest('#tagRow') || t.closest('#grid'))) { F.tags.has(d.tag) ? F.tags.delete(d.tag) : F.tags.add(d.tag); return rerender(); }
   if (d.favid) { FAVS.has(d.favid) ? FAVS.delete(d.favid) : FAVS.add(d.favid); writeJSON(LS.favs, [...FAVS]); return rerender(); }
+  if (d.mv) return moveGame(d.id, Number(d.mv));
   if (d.ws) return openWorksheets(d.ws);
   if (d.edit) return openGameForm(DB.games.find(g => g.id === d.edit));
 });
 function rerender() { renderTop(); renderCats(); renderFilters(); renderGrid(); syncURL(); }
 let qT;
 $('#q').addEventListener('input', e => { clearTimeout(qT); qT = setTimeout(() => { F.q = e.target.value.trim(); renderFilters(); renderGrid(); syncURL(); }, 150); });
-$('#sort').addEventListener('change', e => { F.sort = e.target.value; renderGrid(); });
+$('#sort').addEventListener('change', e => { F.sort = e.target.value; if (F.sort !== 'default') REORDER = false; renderFilters(); renderGrid(); });
+$('#reorderBtn').addEventListener('click', () => { REORDER = !REORDER; renderFilters(); renderGrid(); if (REORDER) toast('按卡片上的「前移／後移」調整順序；順序會存起來，所有人看到的都一樣', 4000); });
+/** 老師調整遊戲順序：和目前畫面上相鄰的那一個互換，並重新編號存回後台 */
+async function moveGame(id, dir) {
+  const L = filtered(), i = L.findIndex(g => g.id === id), j = i + dir;
+  if (i < 0 || j < 0 || j >= L.length) return toast(dir < 0 ? '已經是第一個了' : '已經是最後一個了');
+  const G = DB.games.map((g, k) => [g, k]).sort((a, b) => (a[0]._order - b[0]._order) || (a[1] - b[1])).map(x => x[0]);
+  const a = G.findIndex(g => g.id === id), b = G.findIndex(g => g.id === L[j].id);
+  [G[a], G[b]] = [G[b], G[a]];
+  const orders = [];
+  G.forEach((g, k) => { const o = (k + 1) * 10; if (g._order !== o) { orders.push({ id: g.id, order: o }); g._order = o; g.order = String(o); } });
+  renderGrid();
+  try { await apiPost('setOrders', { sheet: 'games', orders }); } catch (err) { toast(err.message); load(true); }
+}
 $('#clearF').addEventListener('click', () => { F.cat = 'all'; F.subject = ''; F.sub = ''; F.grades.clear(); F.tags.clear(); F.q = ''; F.fav = false; rerender(); });
 // 對話框：點外面不會關閉；有修改時，按 × 或 Esc 會先確認
 let modalDirty = false;
@@ -277,6 +328,7 @@ document.addEventListener('keydown', e => { if (e.key === 'Escape' && !$('#modal
 window.addEventListener('beforeunload', e => { if ((modalDirty && !$('#modal').hidden) || (window.bankDirty && window.bankDirty())) { e.preventDefault(); e.returnValue = ''; } });
 // 題庫頁（#bank）
 const onBank = () => location.hash === '#bank' && isTeacher() && !STUDENT;
+const onTools = () => location.hash === '#tools' && !STUDENT;
 let lastHash = location.hash;
 window.addEventListener('hashchange', () => {
   if (lastHash === '#bank' && location.hash !== '#bank' && window.bankDirty && window.bankDirty() && !confirm('題庫有尚未儲存的修改，確定要離開嗎？')) { history.pushState(null, '', '#bank'); return; }
@@ -295,6 +347,7 @@ function action(act) {
     case 'admin': return openAdmin();
     case 'bank': location.hash = 'bank'; return;
     case 'studentLink': return openStudentLink();
+    case 'tools': location.hash = 'tools'; return;
   }
 }
 
@@ -327,18 +380,43 @@ function openLogin() {
 }
 
 /* ---------- 學生版連結 ---------- */
-function openStudentLink() {
+function studentLinks() {
   const base = location.origin + location.pathname;
-  const row = (label, url) => `<div class="ws"><div class="nm"><b>${esc(label)}</b><small>${esc(url)}</small></div><button class="btn sm" data-copy="${esc(url)}">複製</button><a class="btn sm" href="${esc(url)}" target="_blank" rel="noopener">開啟</a></div>`;
+  return [{ label: '學生自選年級', url: base + '?mode=student' }].concat(['7', '8', '9'].map(g => ({ label: GRADE_NAME[g] + '專用', url: base + '?mode=student&grade=' + g })));
+}
+function openStudentLink() {
+  const L = studentLinks();
+  const row = (it, i) => `<div class="ws"><div class="nm"><b>${esc(it.label)}</b><small>${esc(it.url)}</small></div><button class="btn sm" data-copy="${esc(it.url)}">複製</button><button class="btn sm" data-qr="${i}">QR</button><a class="btn sm" href="${esc(it.url)}" target="_blank" rel="noopener">開啟</a></div>`;
   openModal(`<h2>學生版連結</h2><p class="muted">學生版只會看到開放給學生的遊戲，沒有學習單、投稿與管理功能。</p>
-    <div class="ws-list">${row('學生自選年級', base + '?mode=student')}${['7', '8', '9'].map(g => row(GRADE_NAME[g] + '專用', base + '?mode=student&grade=' + g)).join('')}</div>`);
-  $('#modalBody').onclick = e => { const b = e.target.closest('[data-copy]'); if (b) navigator.clipboard.writeText(b.dataset.copy).then(() => toast('已複製'), () => toast('複製失敗，請手動選取')); };
+    <div class="ws-list">${L.map(row).join('')}</div>
+    <div class="actions" style="justify-content:flex-start"><button class="btn primary" data-qr="all">產生全部 QR code（可列印）</button></div>`);
+  $('#modalBody').onclick = e => {
+    const b = e.target.closest('button'); if (!b) return;
+    if (b.dataset.copy) return navigator.clipboard.writeText(b.dataset.copy).then(() => toast('已複製'), () => toast('複製失敗，請手動選取'));
+    if (b.dataset.qr) openQR(b.dataset.qr === 'all' ? L : [L[+b.dataset.qr]], L);
+  };
+}
+function openQR(items, back) {
+  if (!window.makeQR) return toast('QR code 元件沒有載入');
+  const many = items.length > 1;
+  openModal(`<h2>學生版 QR code</h2><p class="muted noprint">學生用手機相機掃描就能直接進入學生版。可以按「列印」貼在教室，或下載圖片放進簡報。</p>
+    <div class="qr-grid ${many ? '' : 'one'}">${items.map((it, i) => `<figure class="qr"><div data-qrbox="${i}"></div><figcaption><b>${esc(it.label)}</b><small>${esc(it.url)}</small></figcaption><button class="btn sm noprint" data-qrdl="${i}">下載圖片</button></figure>`).join('')}</div>
+    <div class="actions noprint"><button class="btn" data-qrback="1">← 返回</button><button class="btn primary" data-qrprint="1">列印</button></div>`, true);
+  const body = $('#modalBody'), cv = [];
+  items.forEach((it, i) => { const c = window.makeQR(it.url, many ? 6 : 9); cv[i] = c; body.querySelector(`[data-qrbox="${i}"]`).appendChild(c); });
+  body.onclick = e => {
+    const b = e.target.closest('button'); if (!b) return;
+    if (b.dataset.qrback) return openStudentLink();
+    if (b.dataset.qrdl) cv[+b.dataset.qrdl].toBlob(bl => { const a = document.createElement('a'); a.href = URL.createObjectURL(bl); a.download = `QR_${items[+b.dataset.qrdl].label}.png`; document.body.appendChild(a); a.click(); setTimeout(() => { URL.revokeObjectURL(a.href); a.remove(); }, 800); });
+    if (b.dataset.qrprint) { document.body.classList.add('print-qr'); const off = () => { document.body.classList.remove('print-qr'); window.removeEventListener('afterprint', off); }; window.addEventListener('afterprint', off); setTimeout(() => window.print(), 50); setTimeout(off, 60000); }
+  };
 }
 
 /* ---------- 新增／編輯遊戲 ---------- */
 function openGameForm(g) {
   const edit = !!g;
   g = g || { category: F.cat !== 'all' ? F.cat : '學科', subject: F.subject || '', grades: '', _grades: [], studentVisible: true };
+  if (!g._subjects) g = normGame(g);
   const allTags = {}; DB.games.forEach(x => x._tags.forEach(t => allTags[t] = (allTags[t] || 0) + 1));
   const topTags = Object.entries(allTags).sort((a, b) => b[1] - a[1]).slice(0, 30).map(x => x[0]);
   openModal(`<h2>${edit ? '編輯遊戲' : isTeacher() ? '新增遊戲' : '投稿遊戲'}</h2>
@@ -348,8 +426,8 @@ function openGameForm(g) {
       <label>遊戲連結 *<span class="hint">claude.ai、Gemini、Netlify 等的分享網址；放在本站的遊戲填 games/檔名.html</span>
         <input type="text" name="url" required value="${esc(g.url || '')}" placeholder="https://"></label>
       <div class="two">
-        <label>類別<select name="category">${CATS.map(c => `<option ${(g.category || catOf(g.subject)) === c.id ? 'selected' : ''}>${c.id}</option>`).join('')}</select></label>
-        <label>科目／領域<select name="subject"></select></label>
+        <label>類別<select name="category">${CATS.map(c => `<option ${gCat(g) === c.id ? 'selected' : ''}>${c.id}</option>`).join('')}</select></label>
+        <label>科目／領域<span class="hint">可以複選，例如英文＋數學；「全科」＝所有學科都會出現</span><div class="checks" id="subjBox"></div></label>
       </div>
       <div class="two">
         <label>分科<select name="sub"></select></label>
@@ -367,30 +445,34 @@ function openGameForm(g) {
         <label>製作者<input type="text" name="author" maxlength="40" value="${esc(g.author || '')}"></label>
         <label>縮圖網址<span class="hint">可留空</span><input type="text" name="thumbnail" value="${esc(g.thumbnail || '')}"></label>
       </div>
-      ${isTeacher() ? `<label>使用的題庫（題組）<span class="hint">遊戲要先改造成可讀共用題庫，勾選才有作用；學生在遊戲裡可以自己選要練哪幾組</span>
-        <div class="qs-pick" id="qsPick">${DB.qsets.length ? DB.qsets.slice().sort((a, b) => String(a.subject).localeCompare(String(b.subject), 'zh-Hant') || String(a.name).localeCompare(String(b.name), 'zh-Hant')).map(s => `<label data-qsubj="${esc(s.subject)}" data-qsub="${esc(s.sub || '')}"><input type="checkbox" name="qset" value="${esc(s.id)}" ${g._qsets && g._qsets.includes(s.id) ? 'checked' : ''}> <span>${esc(s.name)} <small class="muted">${esc([s.subject, s.sub].filter(Boolean).join('・'))}・${s.count} 題</small></span></label>`).join('') : '<span class="muted">還沒有題組，可在「題庫」建立。</span>'}</div>
-        <div class="checks"><label><input type="checkbox" id="qsAll"> 顯示所有科目的題組</label></div></label>` : ''}
+      ${isTeacher() ? `<div class="checks"><label><input type="checkbox" name="bank" ${g._bank ? 'checked' : ''}> 這個遊戲可以共用題庫<span class="hint">　勾選後才會出現題組選項（遊戲要先改造成可讀共用題庫）</span></label></div>
+      <div id="qsWrap" ${g._bank ? '' : 'hidden'}><label>使用的題庫（題組）<span class="hint">勾選的題組會成為遊戲裡的課別；學生在遊戲裡可以自己選要練哪幾組</span>
+        <div class="qs-pick" id="qsPick">${DB.qsets.length ? sortSets(DB.qsets).map(s => `<label data-qsubj="${esc(s.subject)}" data-qsub="${esc(s.sub || '')}"><input type="checkbox" name="qset" value="${esc(s.id)}" ${g._qsets && g._qsets.includes(s.id) ? 'checked' : ''}> <span>${esc(s.name)} <small class="muted">${esc([s.subject, s.sub].filter(Boolean).join('・'))}・${s.count} 題</small></span></label>`).join('') : '<span class="muted">還沒有題組，可在「題庫」建立。</span>'}</div>
+        <div class="checks"><label><input type="checkbox" id="qsAll"> 顯示所有科目的題組</label></div></label></div>` : ''}
       ${isTeacher() ? `<div class="checks"><label><input type="checkbox" name="studentVisible" ${g.studentVisible ? 'checked' : ''}> 學生版可以看到這個遊戲</label></div>` : ''}
       <div class="actions">
-        ${edit ? '<button class="btn danger" type="button" id="hideG">隱藏這個遊戲</button><span style="flex:1"></span>' : ''}
+        ${edit && isTeacher() ? '<button class="btn danger" type="button" id="hideG">隱藏</button><button class="btn danger" type="button" id="delG">永久刪除</button><span style="flex:1"></span>' : ''}
         <button class="btn" type="button" id="cancelG">取消</button>
         <button class="btn primary" type="submit">${edit ? '儲存' : isTeacher() ? '新增' : '送出投稿'}</button>
       </div>
     </form>`);
   const f = $('#gameF');
+  const subjOf = () => [...f.querySelectorAll('[name=subj]:checked')].map(x => x.value);
+  const oneSubj = () => { const a = subjOf(); return a.length === 1 ? a[0] : ''; };
   const fillSubjects = () => {
-    const cat = CATS.find(c => c.id === f.category.value);
-    f.subject.innerHTML = cat.subjects.map(s => `<option ${g.subject === s ? 'selected' : ''}>${s}</option>`).join('');
+    const cat = CATS.find(c => c.id === f.category.value), cur = new Set(split(g.subject));
+    const list = cat.subjects.concat(cat.id === '學科' ? ['全科'] : []);
+    $('#subjBox').innerHTML = list.map(x => `<label><input type="checkbox" name="subj" value="${esc(x)}" ${cur.has(x) || (!cur.size && list.length === 1) ? 'checked' : ''}> ${esc(x)}</label>`).join('');
     fillSubs();
   };
   const fillSubs = () => {
-    const subs = SUBS[f.subject.value] || [];
+    const subs = SUBS[oneSubj()] || [];
     f.sub.innerHTML = '<option value="">（無）</option>' + subs.map(s => `<option ${g.sub === s ? 'selected' : ''}>${s}</option>`).join('');
     f.sub.disabled = !subs.length;
     renderPicker();
   };
   const renderPicker = () => {
-    const subj = f.subject.value, box = $('#pickerBox');
+    const subj = oneSubj(), box = $('#pickerBox');
     const C = (window.CURRICULUM || {})[subj];
     if (!C) { box.innerHTML = ''; return; }
     const grades = () => [...f.querySelectorAll('[name=grade]:checked')].map(x => x.value);
@@ -404,38 +486,49 @@ function openGameForm(g) {
   };
   const filterQs = () => {
     const all = $('#qsAll'); if (!all) return;
-    const subj = f.subject.value, sub = f.sub.value, known = ['國文', '英文', '數學', '自然', '社會'].includes(subj);
+    const sel = subjOf(), sub = f.sub.value, known = sel.some(x => SUBJ_ORDER.includes(x)), allS = sel.includes('全科');
     document.querySelectorAll('#qsPick label[data-qsubj]').forEach(l => {
-      const ok = all.checked || !known || (l.dataset.qsubj === subj && (!sub || !l.dataset.qsub || l.dataset.qsub === sub)) || l.querySelector('input').checked;
+      const ok = all.checked || !known || ((allS || sel.includes(l.dataset.qsubj)) && (!sub || !l.dataset.qsub || l.dataset.qsub === sub)) || l.querySelector('input').checked;
       l.hidden = !ok;
     });
   };
   if ($('#qsAll')) { $('#qsAll').onchange = filterQs; f.sub.addEventListener('change', filterQs); }
-  f.category.onchange = () => { g.subject = ''; fillSubjects(); filterQs(); };
-  f.subject.onchange = () => { g.sub = ''; fillSubs(); filterQs(); };
+  f.category.onchange = () => { g.subject = ''; g._subjects = []; fillSubjects(); filterQs(); };
+  $('#subjBox').onchange = e => {
+    const t = e.target; if (t.name !== 'subj') return;
+    if (t.value === '全科' && t.checked) f.querySelectorAll('[name=subj]').forEach(x => { if (x !== t) x.checked = false; });
+    else if (t.checked) { const a = f.querySelector('[name=subj][value="全科"]'); if (a) a.checked = false; }
+    g.sub = ''; fillSubs(); filterQs();
+  };
+  if (f.bank) f.bank.onchange = () => { $('#qsWrap').hidden = !f.bank.checked; };
   fillSubjects(); filterQs();
   $('#cancelG').onclick = closeModal;
-  if (edit) $('#hideG').onclick = async e => {
-    if (!confirm(`確定要隱藏「${g.title}」？之後可以在「管理 → 已隱藏」還原。`)) return;
-    busy(e.target, true);
-    try { await apiPost('setGameStatus', { id: g.id, status: 'hidden' }); closeModal(); toast('已隱藏'); load(true); }
-    catch (err) { busy(e.target, false); toast(err.message); }
-  };
+  if (edit && isTeacher()) {
+    $('#hideG').onclick = async e => {
+      if (!confirm(`確定要隱藏「${g.title}」？之後可以在「管理 → 已隱藏」還原。`)) return;
+      busy(e.target, true);
+      try { await apiPost('setGameStatus', { id: g.id, status: 'hidden' }); closeModal(); toast('已隱藏'); load(true); }
+      catch (err) { busy(e.target, false); toast(err.message); }
+    };
+    $('#delG').onclick = e => deleteGameFlow(g, e.target, () => { closeModal(); load(true); });
+  }
   f.onsubmit = async e => {
     e.preventDefault();
     const btn = f.querySelector('[type=submit]');
     const game = {
       id: edit ? g.id : '', title: f.title.value.trim(), url: f.url.value.trim(),
-      category: f.category.value, subject: f.subject.value, sub: f.sub.value,
+      category: f.category.value, subject: subjOf().join(','), sub: oneSubj() ? f.sub.value : '',
       grades: [...f.querySelectorAll('[name=grade]:checked')].map(x => x.value).join(','),
       semester: f.semester.value, unit: f.unit.value.trim(), difficulty: f.difficulty.value,
       tags: g.tags || '', description: f.description.value.trim(),
       author: f.author.value.trim(), thumbnail: f.thumbnail.value.trim(),
       studentVisible: f.studentVisible ? f.studentVisible.checked : true,
       status: edit ? g.status : '',
-      qsets: [...f.querySelectorAll('[name=qset]:checked')].map(x => x.value).join(',')
+      bank: f.bank ? f.bank.checked : false,
+      qsets: f.bank && f.bank.checked ? [...f.querySelectorAll('[name=qset]:checked')].map(x => x.value).join(',') : ''
     };
-    if (!isTeacher()) delete game.qsets;
+    if (!isTeacher()) { delete game.qsets; delete game.bank; }
+    if (!game.subject) return toast('請至少選一個科目／領域');
     if (!/^(https:\/\/|games\/)/.test(game.url)) return toast('遊戲連結需以 https:// 開頭');
     busy(btn, true);
     try {
@@ -445,6 +538,15 @@ function openGameForm(g) {
       load(true);
     } catch (err) { busy(btn, false); toast(err.message); }
   };
+}
+
+/** 永久刪除遊戲：連同它的學習單紀錄一起刪（雲端硬碟裡的學習單檔案會移到垃圾桶） */
+async function deleteGameFlow(g, btn, done, nWs) {
+  const n = nWs != null ? nWs : DB.worksheets.filter(w => w.gameId === g.id).length;
+  if (!confirm(`確定要永久刪除「${g.title}」嗎？\n\n・遊戲資料會從試算表刪除，無法復原\n・${n ? `它的 ${n} 份學習單紀錄也會一併刪除，上傳到雲端硬碟的檔案會移到垃圾桶` : '它沒有學習單'}\n\n只是暫時不想顯示的話，請改用「隱藏」。`)) return;
+  busy(btn, true, '刪除中…');
+  try { const r = await apiPost('deleteGame', { id: g.id }); toast('已永久刪除' + (r.worksheets ? `（含 ${r.worksheets} 份學習單）` : '')); done && done(); }
+  catch (err) { busy(btn, false); toast(err.message); }
 }
 
 /** 課本目錄選單：收合時顯示一個連結，展開後依版本／年級／學期點選單元，onPick({pub, grade, sem, unit, code}) */
@@ -568,7 +670,7 @@ async function openAdmin(tab) {
   const hG = A.games.filter(g => g.status === 'hidden');
   pendingCount = pG.length + pW.length; renderTop();
   const versions = A.settings.versions || {}, pubs = A.settings.publishers || ['翰林', '南一', '康軒'];
-  const tabs = [['pending', `待審核（${pendingCount}）`], ['hidden', `已隱藏（${hG.length}）`], ['versions', '版本設定'], ['log', '操作紀錄']];
+  const tabs = [['pending', `待審核（${pendingCount}）`], ['hidden', `已隱藏（${hG.length}）`], ['versions', '版本設定'], ['backup', '備份'], ['log', '操作紀錄']];
   let html = `<h2>管理</h2><div class="tabs">${tabs.map(([k, n]) => `<button data-tab="${k}" class="${tab === k ? 'on' : ''}">${n}</button>`).join('')}</div>`;
   if (tab === 'pending') {
     html += `<h3>投稿的遊戲</h3>` + (pG.length ? `<table><tr><th>名稱</th><th>科目</th><th>連結</th><th></th></tr>${pG.map(g => `<tr><td>${esc(g.title)}<br><small class="muted">${esc(g.description || '')}</small></td><td>${esc(g.subject)}</td><td><a href="${esc(g.url)}" target="_blank" rel="noopener">開啟</a></td>
@@ -576,8 +678,12 @@ async function openAdmin(tab) {
     html += `<h3>投稿的學習單</h3>` + (pW.length ? `<table><tr><th>名稱</th><th>遊戲</th><th>檔案</th><th></th></tr>${pW.map(w => `<tr><td>${esc(w.title)}<br><small class="muted">${esc(w.uploader || '')}</small></td><td>${esc(gName(w.gameId))}</td><td><a href="${driveView(w.fileId)}" target="_blank" rel="noopener">預覽</a></td>
       <td style="white-space:nowrap"><button class="btn sm accent" data-wsid="${esc(w.id)}" data-st="active">通過</button> <button class="btn sm danger" data-wsid="${esc(w.id)}" data-st="hidden">退回</button></td></tr>`).join('')}</table>` : '<p class="muted">沒有待審核的學習單。</p>');
   } else if (tab === 'hidden') {
-    html += hG.length ? `<table><tr><th>名稱</th><th>科目</th><th></th></tr>${hG.map(g => `<tr><td>${esc(g.title)}</td><td>${esc(g.subject)}</td><td><button class="btn sm" data-gs="${esc(g.id)}" data-st="published">還原</button></td></tr>`).join('')}</table>` : '<p class="muted">沒有隱藏的遊戲。</p>';
-    html += '<p class="note">要永久刪除，請直接到 Google 試算表的 games 工作表刪除該列。</p>';
+    html += hG.length ? `<table><tr><th>名稱</th><th>科目</th><th></th></tr>${hG.map(g => `<tr><td>${esc(g.title)}</td><td>${esc(String(g.subject).replace(/,/g, '・'))}</td><td style="white-space:nowrap"><button class="btn sm" data-gs="${esc(g.id)}" data-st="published">還原</button> <button class="btn sm danger" data-gdel="${esc(g.id)}">永久刪除</button></td></tr>`).join('')}</table>` : '<p class="muted">沒有隱藏的遊戲。</p>';
+    html += '<p class="note">「永久刪除」會把這個遊戲和它的學習單紀錄從試算表刪掉，無法復原。</p>';
+  } else if (tab === 'backup') {
+    html += `<p class="muted">把全站資料（遊戲、題庫、題組、學習單清單、工具箱、設定）打包成一個檔案下載到這台電腦，建議定期備份，或在大量整理、刪除之前先備份一次。</p>
+      <div class="actions" style="justify-content:flex-start"><button class="btn primary" id="dlBackup">下載全站備份（.json）</button></div>
+      <p class="note">備份檔不含上傳到雲端硬碟的學習單檔案本身（那些檔案本來就在你的雲端硬碟）。檔案裡有題目的圖片，題庫圖片多的話檔案會比較大。<br>另外，Google 試算表本身也有版本記錄：檔案 → 版本記錄，可以還原到之前的任一時間點。</p>`;
   } else if (tab === 'versions') {
     html += `<p class="muted">設定各年級目前使用的教材版本。學生版與題庫會依這裡的設定，預設顯示對應版本的單元。</p>
       <table><tr><th>科目</th>${['7', '8', '9'].map(g => `<th>${GRADE_NAME[g]}</th>`).join('')}</tr>
@@ -591,6 +697,15 @@ async function openAdmin(tab) {
     const b = e.target.closest('button'); if (!b) return;
     if (b.dataset.tab) return openAdmin(b.dataset.tab);
     try {
+      if (b.dataset.gdel) { const g = A.games.find(x => x.id === b.dataset.gdel); return deleteGameFlow(g, b, () => { load(true); openAdmin(tab); }, A.worksheets.filter(w => w.gameId === g.id).length); }
+      if (b.id === 'dlBackup') {
+        busy(b, true, '備份中…');
+        const j = await apiPost('backup');
+        const a = document.createElement('a'), stamp = new Date().toISOString().slice(0, 10);
+        a.href = URL.createObjectURL(new Blob([JSON.stringify(j.backup)], { type: 'application/json' })); a.download = `整合網站備份_${stamp}.json`;
+        document.body.appendChild(a); a.click(); setTimeout(() => { URL.revokeObjectURL(a.href); a.remove(); }, 800);
+        busy(b, false); toast('備份已下載'); return;
+      }
       if (b.dataset.gs) { busy(b, true); await apiPost('setGameStatus', { id: b.dataset.gs, status: b.dataset.st }); toast('已更新'); load(true); return openAdmin(tab); }
       if (b.dataset.wsid) { busy(b, true); await apiPost('setWorksheetStatus', { id: b.dataset.wsid, status: b.dataset.st }); toast('已更新'); load(true); return openAdmin(tab); }
       if (b.id === 'saveVer') {
@@ -603,7 +718,7 @@ async function openAdmin(tab) {
 }
 
 /* ============================== 提供給 bank.js ============================== */
-window.HUB = { SUBS, render, $, esc, split, toast, apiPost, openModal, closeModal, busy, curriculumPicker, isTeacher, load: () => load(true),
+window.HUB = { SUBS, SUBJ_ORDER, sortSets, render, $, esc, split, toast, apiPost, openModal, closeModal, busy, curriculumPicker, isTeacher, load: () => load(true),
   get DB() { return DB; }, DEMO, CATS, GRADE_NAME, GRADE_SHORT, DIFFS };
 
 /* ============================== 啟動 ============================== */

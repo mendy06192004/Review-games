@@ -4,6 +4,13 @@
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <title>教學遊戲整合網站</title>
+<link rel="manifest" id="manifestLink" href="manifest.json">
+<meta name="theme-color" content="#2563eb">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-title" content="教學遊戲">
+<link rel="apple-touch-icon" id="touchIcon" href="icons/apple-touch.png">
+<script>if(/[?&]mode=student/.test(location.search)){document.getElementById('manifestLink').href='manifest-student.json';document.getElementById('touchIcon').href='icons/student-apple-touch.png';document.querySelector('meta[name=theme-color]').content='#16a34a';document.querySelector('meta[name=apple-mobile-web-app-title]').content='學生版'}</script>
 <link rel="stylesheet" href="vendor/katex/katex.min.css">
 <link rel="stylesheet" href="style.css">
 </head>

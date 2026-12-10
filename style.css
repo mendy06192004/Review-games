@@ -263,3 +263,17 @@ code{background:#f3f4f6;border-radius:4px;padding:0 4px;font-size:13px}
 .dup-q{font-weight:600;margin-bottom:4px;overflow-wrap:anywhere}
 .dup-r{display:flex;gap:6px;align-items:flex-start;font-size:13px;padding:2px 0}
 .tidy-list{display:grid;gap:8px;margin:8px 0}
+
+/* 篩選列固定在上方：捲動時隨時可以按 */
+.stick{position:sticky;top:var(--hh,0px);z-index:15;background:var(--bg);margin:0 -16px;padding:8px 16px 2px;box-shadow:0 1px 0 var(--line)}
+.stick .cats{margin:8px 0 2px}
+.stick .filters{padding:2px 0}
+@media (max-width:700px){
+  .top{position:static}
+  .stick .frow{flex-wrap:nowrap;overflow-x:auto;scrollbar-width:none;padding-bottom:2px}
+  .stick .frow::-webkit-scrollbar{display:none}
+  .stick .frow .lbl{width:auto;margin-right:2px}
+  .stick .chip{white-space:nowrap;flex:none}
+  .stick .cats button{padding:6px 12px}
+  .search-row input{padding:8px 12px}
+}

@@ -259,7 +259,6 @@ function renderGrid() {
       <div class="body">
         <h3>${esc(g.title)}</h3>
         <div class="meta">
-          ${isNewGame(g) ? '<span class="pill new">新</span>' : ''}
           <span class="pill subj">${esc(subjLabel)}${g.sub && oneSub ? '・' + esc(g.sub) : ''}</span>
           <span class="pill">${esc(grades)}</span>
           ${g.difficulty ? `<span class="pill">${esc(g.difficulty)}</span>` : ''}
@@ -599,7 +598,7 @@ function openWorksheets(gameId) {
     <div class="tabs"><button class="on" data-wt="file">上傳檔案</button><button data-wt="link">貼雲端硬碟連結</button></div>
     <form class="form" id="wsF">
       <label>學習單名稱<input type="text" name="title" maxlength="80" placeholder="例：科學記號練習卷 A"></label>
-      <label data-for="file">檔案<span class="hint">PDF、Word、ODT、PPTX、JPG、PNG，${maxMB}MB 以內</span><input type="file" name="file" accept=".pdf,.doc,.docx,.odt,.pptx,.jpg,.jpeg,.png"></label>
+      <label data-for="file">檔案<span class="hint">PDF、Word、ODT、PPTX、JPG、PNG，每個檔案 ${maxMB}MB 以內。可以一次選很多個檔案（手機長按多選）；選多個時名稱會直接用檔名</span><input type="file" name="file" accept=".pdf,.doc,.docx,.odt,.pptx,.jpg,.jpeg,.png" multiple></label>
       <label data-for="link" hidden>雲端硬碟分享連結<span class="hint">請先把檔案設為「知道連結的任何人都能檢視」</span><input type="text" name="link" placeholder="https://drive.google.com/file/d/…"></label>
       <label>提供者<input type="text" name="uploader" maxlength="40" placeholder="可留空"></label>
       <div class="actions"><button class="btn primary" type="submit">送出</button></div>
@@ -628,12 +627,25 @@ function openWorksheets(gameId) {
     try {
       let r;
       if (mode === 'file') {
-        const file = f.file.files[0];
-        if (!file) return toast('請選擇檔案');
-        if (file.size > maxMB * 1048576) return toast(`檔案超過 ${maxMB}MB`);
-        busy(btn, true, '上傳中…');
-        const data = await toBase64(file);
-        r = await apiPost('uploadWorksheet', { gameId, title: f.title.value.trim() || file.name.replace(/\.[^.]+$/, ''), fileName: file.name, mime: file.type || mimeFromName(file.name), data, uploader: f.uploader.value.trim() });
+        const files = [...f.file.files];
+        if (!files.length) return toast('請選擇檔案');
+        const big = files.filter(x => x.size > maxMB * 1048576);
+        if (big.length) return toast(`有檔案超過 ${maxMB}MB：${big.map(x => x.name).join('、')}`);
+        const fails = []; let done = 0, pending = false;
+        for (let i = 0; i < files.length; i++) {
+          const file = files[i];
+          busy(btn, true, files.length > 1 ? `上傳中 ${i + 1}/${files.length}…` : '上傳中…');
+          try {
+            const data = await toBase64(file);
+            const title = files.length === 1 ? (f.title.value.trim() || file.name.replace(/\.[^.]+$/, '')) : file.name.replace(/\.[^.]+$/, '');
+            r = await apiPost('uploadWorksheet', { gameId, title, fileName: file.name, mime: file.type || mimeFromName(file.name), data, uploader: f.uploader.value.trim() });
+            done++; if (r.pending) pending = true; if (r.warn && done === 1) alert(r.warn);
+          } catch (err) { fails.push(`${file.name}（${err.message}）`); }
+        }
+        if (fails.length) alert(`成功 ${done} 份，失敗 ${fails.length} 份：\n${fails.join('\n')}\n\n失敗的檔案可以再選一次重新上傳。`);
+        await load(true);
+        toast(done ? (pending ? `已送出 ${done} 份，等待老師審核` : `已加入 ${done} 份學習單`) : '全部上傳失敗');
+        return openWorksheets(gameId);
       } else {
         if (!f.link.value.trim()) return toast('請貼上連結');
         busy(btn, true);

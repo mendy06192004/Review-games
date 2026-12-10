@@ -33,6 +33,7 @@
   </section>
 
   <section id="hub" hidden>
+    <div class="stick" id="stick">
     <div class="search-row">
       <input id="q" type="search" placeholder="搜尋遊戲名稱、單元、標籤…" autocomplete="off">
       <select id="sort" aria-label="排序">
@@ -45,6 +46,7 @@
       <div class="frow" id="subRow"></div>
       <div class="frow" id="gradeRow"></div>
       <div class="frow tags" id="tagRow"></div>
+    </div>
     </div>
     <div class="result-bar"><span id="count"></span><button class="link" id="clearF" hidden>清除篩選</button><button class="link" id="reorderBtn" hidden>調整順序</button></div>
     <div class="grid" id="grid"></div>
@@ -71,5 +73,6 @@
 <script src="app.js"></script>
 <script src="bank.js"></script>
 <script src="tools.js"></script>
+<script>(function(){var h=document.querySelector('header.top');function f(){document.documentElement.style.setProperty('--hh',(getComputedStyle(h).position==='sticky'?h.offsetHeight:0)+'px')}f();addEventListener('resize',f);addEventListener('load',f);if(window.ResizeObserver)new ResizeObserver(f).observe(h)})()</script>
 </body>
 </html>

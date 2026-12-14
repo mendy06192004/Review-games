@@ -1,0 +1,30 @@
+{
+  "name": "教學遊戲（學生版・七年級）",
+  "short_name": "學七",
+  "start_url": "./?mode=student&grade=7",
+  "id": "./?mode=student&grade=7",
+  "scope": "./",
+  "display": "standalone",
+  "orientation": "any",
+  "background_color": "#f3f4f6",
+  "theme_color": "#16a34a",
+  "lang": "zh-TW",
+  "icons": [
+    {
+      "src": "icons/student-7-192.png",
+      "sizes": "192x192",
+      "type": "image/png"
+    },
+    {
+      "src": "icons/student-7-512.png",
+      "sizes": "512x512",
+      "type": "image/png"
+    },
+    {
+      "src": "icons/student-7-maskable-512.png",
+      "sizes": "512x512",
+      "type": "image/png",
+      "purpose": "maskable"
+    }
+  ]
+}

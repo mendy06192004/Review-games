@@ -183,6 +183,7 @@ function render() {
   badge.hidden = !(STUDENT || DEMO || isTeacher());
   badge.textContent = STUDENT ? `學生版${SGRADE ? '・' + GRADE_NAME[SGRADE] : ''}` : DEMO ? '示範模式' : '老師模式';
   renderTop();
+  if (STUDENT && window.pwaSet) window.pwaSet(SGRADE);
   const needGrade = STUDENT && !SGRADE, bank = onBank(), tools = onTools();
   $('#gradePick').hidden = !needGrade || bank || tools;
   $('#hub').hidden = needGrade || bank || tools;

@@ -8,9 +8,14 @@
 <meta name="theme-color" content="#2563eb">
 <meta name="mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-capable" content="yes">
-<meta name="apple-mobile-web-app-title" content="教學遊戲">
+<meta name="apple-mobile-web-app-title" content="教">
 <link rel="apple-touch-icon" id="touchIcon" href="icons/apple-touch.png">
-<script>if(/[?&]mode=student/.test(location.search)){document.getElementById('manifestLink').href='manifest-student.json';document.getElementById('touchIcon').href='icons/student-apple-touch.png';document.querySelector('meta[name=theme-color]').content='#16a34a';document.querySelector('meta[name=apple-mobile-web-app-title]').content='學生版'}</script>
+<script>
+window.pwaSet=function(g){var st=/[?&]mode=student/.test(location.search);if(!st)return;g=/^[789]$/.test(g)?g:'';var C={'7':'#16a34a','8':'#d97706','9':'#7c3aed','':'#16a34a'},T={'7':'學七','8':'學八','9':'學九','':'學生版'};
+document.getElementById('manifestLink').href='manifest-student'+(g?'-'+g:'')+'.json';document.getElementById('touchIcon').href='icons/student-'+(g?g+'-':'')+'apple-touch.png';
+document.querySelector('meta[name=theme-color]').content=C[g];document.querySelector('meta[name=apple-mobile-web-app-title]').content=T[g]};
+try{var m=location.search.match(/[?&]grade=([789])/);window.pwaSet(m?m[1]:localStorage.getItem('hub_student_grade')||'')}catch(e){window.pwaSet('')}
+</script>
 <link rel="stylesheet" href="vendor/katex/katex.min.css">
 <link rel="stylesheet" href="style.css">
 </head>

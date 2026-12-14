@@ -1,0 +1,30 @@
+{
+  "name": "教學遊戲（學生版・八年級）",
+  "short_name": "學八",
+  "start_url": "./?mode=student&grade=8",
+  "id": "./?mode=student&grade=8",
+  "scope": "./",
+  "display": "standalone",
+  "orientation": "any",
+  "background_color": "#f3f4f6",
+  "theme_color": "#d97706",
+  "lang": "zh-TW",
+  "icons": [
+    {
+      "src": "icons/student-8-192.png",
+      "sizes": "192x192",
+      "type": "image/png"
+    },
+    {
+      "src": "icons/student-8-512.png",
+      "sizes": "512x512",
+      "type": "image/png"
+    },
+    {
+      "src": "icons/student-8-maskable-512.png",
+      "sizes": "512x512",
+      "type": "image/png",
+      "purpose": "maskable"
+    }
+  ]
+}

@@ -262,7 +262,7 @@ function qTable(list, o) {
       const imgs = [q.img, q.oimg0, q.oimg1, q.oimg2, q.oimg3].filter(Boolean).length;
       return `<tr class="${q.status === 'disabled' ? 'off' : ''}">
         <td class="cb"><input type="checkbox" data-sel="${esc(q.qid)}" ${BK.sel.has(q.qid) || mark ? 'checked' : ''} ${mark ? 'disabled title="已在題組裡"' : ''}></td>
-        <td class="qt">${esc(q.question)}${imgs ? ` <span class="pill" title="有 ${imgs} 張圖片">🖼 ${imgs}</span>` : ''}</td>
+        <td class="qt">${esc(q.question)}${q.difficulty ? ` <span class="pill dif-${esc(q.difficulty)}">${esc(q.difficulty)}</span>` : ''}${String(q.tags || '').startsWith('待補圖') ? ` <span class="pill qb0" title="${esc(q.tags)}">待補圖</span>` : ''}${imgs ? ` <span class="pill" title="有 ${imgs} 張圖片">🖼 ${imgs}</span>` : ''}</td>
         <td class="qa">${esc(opts[a] || '')}</td>
         <td class="muted small">${o.showSets ? esc(split(q.sets).map(id => (qsetById(id) || {}).name).filter(Boolean).join('、') || '（未分組）') : esc(attrText(q))}</td>
         <td class="acts"><button class="btn sm" data-qedit="${esc(q.qid)}">編輯</button>
@@ -280,16 +280,21 @@ function selBarHTML(ctx) {
   const picked = BK.questions.filter(q => BK.sel.has(q.qid)), nOff = picked.filter(q => q.status === 'disabled').length;
   return `<span class="small">已選 ${n} 題：</span>
     <select id="selTo"><option value="">加入到題組…</option>${others.map(s => `<option value="${esc(s.id)}">${esc(s.name)}</option>`).join('')}</select>
+    <select id="selDiff"><option value="">設定難度…</option>${H.DIFFS.map(d => `<option>${d}</option>`).join('')}<option value="__clear">清除難度</option></select>
     ${ctx.folder ? `<select id="selMove"><option value="">移動到題組…</option>${others.map(s => `<option value="${esc(s.id)}">${esc(s.name)}</option>`).join('')}</select><button class="btn sm" data-sa="rm">移出這個題組</button>` : ''}
     ${n - nOff ? '<button class="btn sm danger" data-sa="disable">停用</button>' : ''}
     ${nOff ? `<button class="btn sm danger" data-sa="delete">永久刪除已停用的 ${nOff} 題</button>` : ''}`;
 }
 function wireTable(v, list, ctx) {
-  const bar = () => { const el = $('#selBar'); if (el) { el.innerHTML = selBarHTML(ctx); const to = $('#selTo'); if (to) to.onchange = () => batch('add', to.value); const mv = $('#selMove'); if (mv) mv.onchange = () => batch('move', mv.value); } };
+  const bar = () => { const el = $('#selBar'); if (el) { el.innerHTML = selBarHTML(ctx); const to = $('#selTo'); if (to) to.onchange = () => batch('add', to.value); const mv = $('#selMove'); if (mv) mv.onchange = () => batch('move', mv.value); const df = $('#selDiff'); if (df) df.onchange = () => batch('diff', df.value); } };
   const batch = async (act, target) => {
-    const qids = [...BK.sel]; if (!qids.length || ((act === 'add' || act === 'move') && !target)) return;
+    const qids = [...BK.sel]; if (!qids.length || ((act === 'add' || act === 'move' || act === 'diff') && !target)) return;
     try {
       if (act === 'add' || act === 'pickadd') await H.apiPost('setMembership', { qids, add: target || ctx.pickFor });
+      if (act === 'diff') {
+        const nd = target === '__clear' ? '' : target, rows = BK.questions.filter(q => BK.sel.has(q.qid)).map(q => ({ ...q, difficulty: nd }));
+        for (let i = 0; i < rows.length; i += 100) await H.apiPost('saveQuestions', { rows: rows.slice(i, i + 100) });
+      }
       if (act === 'move') { await H.apiPost('setMembership', { qids, add: target, remove: ctx.folder }); }
       if (act === 'delete') {
         const off = qids.filter(id => (BK.questions.find(q => q.qid === id) || {}).status === 'disabled');
@@ -299,7 +304,7 @@ function wireTable(v, list, ctx) {
       if (act === 'rm') { if (!confirm(`把 ${qids.length} 題移出這個題組？（題目仍保留在題庫）`)) return; await H.apiPost('setMembership', { qids, remove: ctx.folder }); }
       if (act === 'disable') { if (!confirm(`停用 ${qids.length} 題？停用後遊戲不會再出這些題目。`)) return; await H.apiPost('saveQuestions', { rows: qids.map(id => ({ ...BK.questions.find(q => q.qid === id), status: 'disabled' })) }); }
       await reload(); H.load(); BK.sel.clear();
-      toast({ add: '已加入題組', pickadd: '已加入題組', move: '已移動', rm: '已移出', disable: '已停用', delete: '已永久刪除' }[act]);
+      toast({ add: '已加入題組', pickadd: '已加入題組', move: '已移動', diff: '已設定難度', rm: '已移出', disable: '已停用', delete: '已永久刪除' }[act]);
       if (act === 'pickadd') { BK.view = 'folder'; BK.folder = ctx.pickFor; BK.pickFor = null; }
       draw();
     } catch (err) { toast(err.message); }
@@ -352,6 +357,9 @@ function filteredAll() {
     if (f.version && (q.version || '通用') !== f.version) return false;
     if (f.set === '__none' && split(q.sets).some(id => qsetById(id))) return false;
     if (f.set && f.set !== '__none' && !inSet(q, f.set)) return false;
+    if (f.diff === '__none' && q.difficulty) return false;
+    if (f.diff && f.diff !== '__none' && q.difficulty !== f.diff) return false;
+    if (f.flag === 'pic' && !String(q.tags || '').startsWith('待補圖')) return false;
     if (kw && ![q.question, q.options, q.explanation, q.unit, q.tags].join(' ').toLowerCase().includes(kw)) return false;
     return true;
   });
@@ -364,6 +372,7 @@ function viewAll() {
     <form class="bk-filter" id="aF">
       ${sel('subject', subjectsPresent(), f.subject, '全部科目')}${sel('grade', gradeOpts, f.grade, '全部年級')}${sel('semester', semOpts, f.semester, '全部學期')}${sel('version', VERSIONS, f.version, '全部版本')}
       ${sel('set', [['__none', '（未分組）']].concat(H.sortSets(BK.qsets.filter(s => s.status !== 'hidden')).map(s => [s.id, s.name])), f.set, '全部題組')}
+      ${sel('diff', [['__none', '（未分難度）']].concat(H.DIFFS.map(d => [d, d])), f.diff, '全部難度')}${sel('flag', [['pic', '待補圖']], f.flag, '全部標記')}
       <input type="search" name="q" placeholder="搜尋題目、選項、單元" value="${esc(f.q)}">
       ${pick ? '' : sel('status', [['active', '啟用中'], ['disabled', '已停用'], ['all', '全部']], f.status)}
     </form>
@@ -549,6 +558,8 @@ function compressImage(file, maxW) {
 }
 
 /* ============================== 匯入 ============================== */
+const DIFF_ALIAS = { '基礎': '基礎', '簡單': '基礎', '容易': '基礎', '基本': '基礎', '一般': '一般', '普通': '一般', '標準': '一般', '中等': '一般', '進階': '進階', '困難': '進階', '難': '進階', '挑戰': '進階' };
+const normDiff = v => DIFF_ALIAS[String(v || '').replace(/\s+/g, '')] || '';
 function parseBatch(text) {
   const out = []; let skipped = 0, first = true;
   String(text || '').replace(/\r\n?/g, '\n').split('\n').forEach(line => {
@@ -557,7 +568,7 @@ function parseBatch(text) {
     if (first) { first = false; if (cols[0] === '題目') return; }
     const q = cols[0], okA = cols[1], wrong = cols.slice(2, 5).filter(Boolean);
     if (!q || !okA || !wrong.length) { skipped++; return; }
-    out.push({ q, options: [okA, ...wrong], answer: 0, explain: cols[5] || '' });
+    out.push({ q, options: [okA, ...wrong], answer: 0, explain: cols[5] || '', diff: normDiff(cols[6]), note: (cols[7] || '').slice(0, 150) });
   });
   return { out, skipped };
 }
@@ -588,7 +599,7 @@ function viewImport() {
     <div class="tabs"><button class="on" data-imode="tsv">試算表貼上</button><button data-imode="json">JSON 檔（version 2）</button></div>
     <form class="form" id="iF">
       <div data-for="tsv">
-        <p class="note">從 Excel 或 Google 試算表複製後貼上。欄位順序：<b>題目｜正確答案｜錯誤選項 1｜錯誤選項 2｜錯誤選項 3｜解析</b>（錯誤選項至少 1 個；第一列若是「題目」會自動略過）。數學式可以用 $…$。
+        <p class="note">從 Excel 或 Google 試算表複製後貼上。欄位順序：<b>題目｜正確答案｜錯誤選項 1｜錯誤選項 2｜錯誤選項 3｜解析｜難度｜圖片備註</b>（錯誤選項至少 1 個；難度與圖片備註可省略；難度填基礎／一般／進階；第一列若是「題目」會自動略過）。數學式可以用 $…$。
           <button type="button" class="link" data-tpl="1">下載空白範本</button></p>
         <textarea name="tsv" rows="7" placeholder="在這裡貼上試算表內容"></textarea>
       </div>
@@ -613,6 +624,7 @@ function viewImport() {
         <label>版本${sel('version', VERSIONS, '通用')}</label>
         <label>單元<input type="text" name="unit" placeholder="JSON 留空＝用課別名稱"></label>
       </div>
+      <div class="two"><label>難度<span class="hint">貼上的表格若有「難度」欄就用表格的；沒填的題目用這裡選的</span>${sel('diff', H.DIFFS, '', '（不指定）')}</label></div>
       <p class="muted small" id="iPrev"></p>
       <div class="actions"><button class="btn primary" type="submit">匯入</button></div>
     </form>`;
@@ -634,7 +646,9 @@ function viewImport() {
     try {
       const { lessons, skipped } = collect(), n = lessons.reduce((a, l) => a + l.questions.length, 0);
       const noSubj = !f.subject.value && lessons.some(l => l.questions.length && !l.subject);
-      $('#iPrev').textContent = n ? `可匯入 ${n} 題${lessons.length > 1 ? `（${lessons.filter(l => l.questions.length).length} 個課別）` : ''}${skipped ? `；${skipped} 列格式不完整會略過` : ''}${noSubj ? '；⚠ 請選科目' : ''}` : '';
+      const allQ = lessons.flatMap(l => l.questions), nd = {}; allQ.forEach(q => { const d = q.diff || f.diff.value || '未分難度'; nd[d] = (nd[d] || 0) + 1; });
+      const nPic = allQ.filter(q => q.note).length;
+      $('#iPrev').textContent = n ? `可匯入 ${n} 題（${Object.entries(nd).map(([k, c]) => k + ' ' + c).join('、')}${nPic ? `；${nPic} 題標了要補圖` : ''}）${lessons.length > 1 ? `（${lessons.filter(l => l.questions.length).length} 個課別）` : ''}${skipped ? `；${skipped} 列格式不完整會略過` : ''}${noSubj ? '；⚠ 請選科目' : ''}` : '';
     } catch (err) { $('#iPrev').textContent = err.message; }
   };
   v.onclick = e => {
@@ -646,7 +660,7 @@ function viewImport() {
       if (mode === 'tsv' && f.target.value === '__perlesson') f.target.value = '__new';
       fromTarget(); preview();
     }
-    if (b.dataset.tpl) download('題庫匯入範本.tsv', '﻿題目\t正確答案\t錯誤選項1\t錯誤選項2\t錯誤選項3\t解析\n', 'text/tab-separated-values');
+    if (b.dataset.tpl) download('題庫匯入範本.tsv', '﻿題目\t正確答案\t錯誤選項1\t錯誤選項2\t錯誤選項3\t解析\t難度\t圖片備註\n', 'text/tab-separated-values');
   };
   f.file.onchange = () => { const file = f.file.files[0]; if (!file) return; const r = new FileReader(); r.onload = () => { f.json.value = r.result; preview(); }; r.readAsText(file); };
   f.oninput = e => { setDirty(true); if (e.target.name === 'target') fromTarget(); if (e.target.name === 'subject') subs(); preview(); };
@@ -686,7 +700,8 @@ function viewImport() {
       const rows = [];
       lessons.forEach((l, i) => l.questions.forEach(q => rows.push({
         ...meta, subject: meta.subject || l.subject, unit: meta.unit || l.lesson || '',
-        question: q.q, options: q.options, answer: q.answer, explanation: q.explain, img: q.img || '', optImgs: q.optImgs || [], sets: setFor[i] || ''
+        question: q.q, options: q.options, answer: q.answer, explanation: q.explain, img: q.img || '', optImgs: q.optImgs || [], sets: setFor[i] || '',
+        difficulty: q.diff || f.diff.value || '', tags: q.note ? ('待補圖：' + q.note).slice(0, 190) : ''
       })));
       for (let i = 0; i < rows.length; i += 200) { btn.textContent = `匯入中… ${Math.min(i + 200, rows.length)}/${rows.length}`; await H.apiPost('saveQuestions', { rows: rows.slice(i, i + 200) }); }
       setDirty(false); await reload(); H.load();

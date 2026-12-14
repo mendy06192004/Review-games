@@ -6,6 +6,9 @@
 <title>知識對決：像素勇者</title>
 <script src="../config.js"></script>
 <script src="../qbank.js"></script>
+<link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/katex@0.16.11/dist/katex.min.css">
+<script src="https://cdn.jsdelivr.net/npm/katex@0.16.11/dist/katex.min.js"></script>
+<script src="https://cdn.jsdelivr.net/npm/katex@0.16.11/dist/contrib/auto-render.min.js"></script>
 <style>
 :root{--bg0:#090b17;--bg1:#10132a;--pan:#161a33;--pan2:#1e2447;--pan3:#283061;--ln:#2c3466;--ln2:#434e94;--tx:#eef0fa;--dim:#8a91c0;--gold:#f5c542;--gold2:#d39a22;--p1:#ff5f6d;--p2:#46b8ff;--ok:#36c06f;--bad:#e5484d;--sh:#05060f;--paper:#f6f2e6;--ink:#1b1d2e}
 *{box-sizing:border-box;margin:0;padding:0}
@@ -75,6 +78,21 @@ body.battle .tools button{min-width:36px;height:36px;font-size:16px}
 #poolInfo{color:var(--dim);font-size:clamp(14px,1.3vw,17px)}
 #poolInfo b{color:var(--gold);font-size:1.2em}
 .empty{color:var(--dim);padding:10px}
+.bankDual{display:grid;grid-template-columns:1fr 1fr;gap:14px}
+.sideBank{border:2px solid var(--ln);border-top:5px solid var(--pc);padding:12px 14px;background:rgba(5,6,15,.35);min-width:0}
+.sideBank.s0{--pc:var(--p1)} .sideBank.s1{--pc:#1f8fd0}
+.sbHead{display:flex;align-items:center;gap:10px;margin-bottom:10px;font-weight:800;color:var(--dim)}
+.sbHead .ptag2{color:#fff;padding:0 .45em;background:var(--pc)}
+.sbHead .mini{margin-left:auto}
+.sideBank .chips{margin-bottom:10px}
+.sideBank .lessons{grid-template-columns:1fr}
+.bankOne .sbHead .mini{margin-left:0}
+.bcount{margin-top:10px;color:var(--dim);font-size:14px}
+.bcount b{color:var(--gold);font-size:1.15em}
+.optGrp{display:flex;align-items:center;gap:10px}
+.optGrp .ptag2{color:#fff;padding:0 .45em;font-weight:900}
+.optGrp.s0 .ptag2{background:var(--p1)} .optGrp.s1 .ptag2{background:#1f8fd0}
+.subjTag{font-size:clamp(11px,1.05vw,15px);font-weight:800;color:#cfd3f0;background:rgba(5,6,15,.55);padding:2px 8px;border:1px solid var(--ln);white-space:nowrap;overflow:hidden;text-overflow:ellipsis;max-width:34%}
 
 /* 建立角色 */
 .createTop{display:flex;align-items:center;justify-content:center;gap:22px;padding:12px;background:linear-gradient(#1a1f3d,#12162d);border-bottom:2px solid var(--ln);box-shadow:0 2px 0 var(--sh);flex:none;position:relative;z-index:2}
@@ -182,11 +200,26 @@ body.battle .tools button{min-width:36px;height:36px;font-size:16px}
 .p0 .qbox{border-left:7px solid var(--p1)} .p1 .qbox{border-left:7px solid #1f8fd0}
 .qtext{font-size:clamp(17px,2vw,31px);font-weight:700;line-height:1.45;width:100%;overflow-wrap:anywhere}
 .qtext img{display:block;max-height:14vh;max-width:100%;margin:0 auto 8px}
+/* 有圖片的題目：題目框放大，圖片完整縮放、不裁切 */
+.qbox.hasImg{flex:0 0 47%;max-height:none;align-items:stretch;padding:8px 12px}
+.qbox.hasImg .qtext{display:flex;gap:14px;align-items:center;height:100%;min-height:0}
+.qbox.hasImg.wide .qtext{flex-direction:column;gap:6px}
+.qimg{flex:0 1 auto;height:100%;max-width:58%;min-width:0;min-height:0;display:flex;align-items:center;justify-content:center;cursor:zoom-in;position:relative}
+.qbox.wide .qimg{max-width:100%;width:100%;flex:1 1 auto;height:auto}
+.qbox.noTxt .qimg{max-width:100%;width:100%}
+.qimg::after{content:'點圖放大';position:absolute;right:2px;bottom:2px;font-size:11px;font-weight:700;color:#fff;background:rgba(10,12,30,.6);padding:1px 6px;pointer-events:none}
+.qtxt{flex:1;min-width:0;max-height:100%;overflow:auto}
+.qbox.wide .qtxt{flex:none;width:100%;max-height:40%}
+.zoom{position:absolute;inset:0;z-index:6;background:rgba(6,7,18,.92);display:none;align-items:center;justify-content:center;padding:14px;cursor:zoom-out}
+.zoom.on{display:flex}
+.zoom img{max-width:100%;max-height:100%;object-fit:contain;background:#fff;padding:6px;box-shadow:0 0 0 3px var(--sh)}
+.zoom::after{content:'點一下關閉';position:absolute;top:8px;right:12px;color:var(--dim);font-size:13px;font-weight:700}
 .opts{flex:1;display:grid;grid-template-columns:1fr 1fr;gap:clamp(8px,1vw,14px);min-height:0}
 .opt{display:flex;align-items:center;gap:12px;background:linear-gradient(#262e60,#1c2249);border:2px solid #3d4688;box-shadow:inset 0 2px 0 rgba(255,255,255,.07),inset 0 -5px 0 rgba(0,0,0,.3),0 0 0 2px var(--sh);padding:.3em .7em;text-align:left;font-size:clamp(16px,1.85vw,29px);font-weight:700;min-height:0;overflow:hidden;transition:transform .05s}
 .opt .ol{flex:none;width:1.55em;height:1.55em;display:grid;place-items:center;background:var(--sh);color:var(--gold);font-size:.78em;border:1px solid #5a4a1a}
 .opt .ot{flex:1;min-width:0;overflow-wrap:anywhere;line-height:1.35}
 .opt .ot img{max-height:9vh;max-width:100%;display:block}
+.opt.hasImg .ot{height:100%;display:flex;flex-direction:column;justify-content:center;gap:2px;min-height:0}
 .opt.full{grid-column:1/-1}
 .opt:active{transform:translateY(2px)}
 .opt.good{background:linear-gradient(#2a9a5a,#1b6e40);border-color:#a8ffcb}
@@ -343,15 +376,16 @@ textarea.inp{min-height:64px;resize:vertical;line-height:1.5}
       <div class="rule"><b>連續答對 <em>3</em> 題</b>施放戰技</div>
       <div class="rule"><b>連續答對 <em>5</em> 題</b>發動必殺技</div>
     </div>
-    <h3><span class="step">1</span>選擇科目</h3>
-    <div class="chips" id="subjList"></div>
-    <h3><span class="step">2</span>勾選課別<span class="h3note">可多選，題目會混合出題</span><button class="mini" id="allBtn">全選／全不選</button></h3>
-    <div class="lessons" id="lessonList"></div>
+    <h3><span class="step">1</span>出題方式</h3>
+    <div class="chips" id="modeList"></div>
+    <h3><span class="step">2</span>選擇題庫<span class="h3note">先選科目，再勾選課別（可多選，題目會混合出題）</span></h3>
+    <div id="bankArea"></div>
     <h3><span class="step">3</span>對戰設定</h3>
     <div class="setrow">
       <span class="lbl">時間</span><div class="chips" id="timeList"></div>
       <span class="lbl">血量</span><div class="chips" id="hpList"></div>
     </div>
+    <div class="setrow" style="margin-top:12px" id="optRow"></div>
     <div class="startRow">
       <span id="poolInfo"></span>
       <button class="pbtn gold big" id="startBtn">下一步：建立角色</button>
@@ -757,62 +791,84 @@ function normQ(q, ln) {
 const subjects = () => BANK.subjects || [];
 const lessonsOf = i => (subjects()[i] && subjects()[i].lessons) || [];
 const lessonCount = l => (l.questions || []).filter(validQ).length;
+const OPT_MODES = [[4, '四選一'], [2, '二選一']];
+const optName = n => (OPT_MODES.find(m => m[0] === n) || OPT_MODES[0])[1];
 
+/* 兩邊各自的題庫選擇；同一份題庫時只用 side[0] */
+function initSide(pref) {
+  const subs = subjects(), si = pref ? subs.findIndex(s => s.name === pref.subj) : -1;
+  const sd = { subj: si >= 0 ? si : 0, sel: new Set() };
+  const ls = lessonsOf(sd.subj);
+  if (si >= 0 && pref && Array.isArray(pref.lessons)) ls.forEach((l, i) => { if (pref.lessons.includes(l.name) && lessonCount(l)) sd.sel.add(i); });
+  if (!sd.sel.size) { const f = ls.findIndex(l => lessonCount(l)); if (f >= 0) sd.sel.add(f); }
+  return sd;
+}
 function initSelection() {
-  const subs = subjects();
-  let si = subs.findIndex(s => s.name === PREF.subj);
-  G.subj = si >= 0 ? si : 0;
-  G.sel = new Set();
-  const ls = lessonsOf(G.subj);
-  if (si >= 0 && Array.isArray(PREF.lessons)) ls.forEach((l, i) => { if (PREF.lessons.includes(l.name) && lessonCount(l)) G.sel.add(i); });
-  if (!G.sel.size) { const f = ls.findIndex(l => lessonCount(l)); if (f >= 0) G.sel.add(f); }
+  const sides = Array.isArray(PREF.sides) ? PREF.sides : [{ subj: PREF.subj, lessons: PREF.lessons }];
+  G.same = PREF.same !== false;
+  G.side = [initSide(sides[0]), initSide(sides[1] || sides[0])];
+  G.opt = Array.isArray(PREF.opt) ? PREF.opt.map(v => v === 2 ? 2 : 4) : [4, 4];
+}
+const sideCount = sd => { const ls = lessonsOf(sd.subj); let n = 0; sd.sel.forEach(i => { if (ls[i]) n += lessonCount(ls[i]); }); return n; };
+function bankBlock(k) {
+  const sd = G.side[k], ls = lessonsOf(sd.subj), n = sideCount(sd);
+  return `<div class="sideBank s${k}">
+    <div class="sbHead">${G.same ? '雙方共用' : `<span class="ptag2">${k ? '2P' : '1P'}</span>${k ? '右方玩家' : '左方玩家'}`}<button class="mini" data-act="all" data-side="${k}">全選／全不選</button></div>
+    <div class="chips">${subjects().map((s, i) => `<button class="chip ${i === sd.subj ? 'sel' : ''}" data-act="subj" data-side="${k}" data-i="${i}">${esc(s.name)}</button>`).join('') || '<div class="empty">題庫沒有科目</div>'}</div>
+    <div class="lessons">${ls.map((l, i) => { const c = lessonCount(l), on = sd.sel.has(i); return `<button class="les ${on ? 'sel' : ''}" data-act="les" data-side="${k}" data-i="${i}" ${c ? '' : 'disabled'}><span class="box"></span><span>${esc(l.name)}</span><span class="cnt">${c} 題</span></button>`; }).join('') || '<div class="empty">這個科目還沒有課別</div>'}</div>
+    <div class="bcount">${n ? `已選 ${sd.sel.size} 個課別，共 <b>${n}</b> 題${n < 6 ? '（題目較少，會重複出現）' : ''}` : '請至少勾選一個有題目的課別'}</div>
+  </div>`;
 }
 function renderSetup() {
   $('#srcTag').textContent = BANK_SRC;
-  $('#subjList').innerHTML = subjects().map((s, i) => `<button class="chip ${i === G.subj ? 'sel' : ''}" data-i="${i}">${esc(s.name)}</button>`).join('') || '<div class="empty">題庫沒有科目</div>';
+  $('#modeList').innerHTML = [[true, '雙方同一份題庫'], [false, '各自選題庫（可不同年級）']].map(([v, t]) => `<button class="chip ${G.same === v ? 'sel' : ''}" data-v="${v ? 1 : 0}">${t}</button>`).join('');
   $('#timeList').innerHTML = [[120, '2 分鐘'], [180, '3 分鐘'], [300, '5 分鐘']].map(([v, t]) => `<button class="chip ${G.cfg.time === v ? 'sel' : ''}" data-v="${v}">${t}</button>`).join('');
   $('#hpList').innerHTML = [200, 300, 400].map(v => `<button class="chip ${G.cfg.hp === v ? 'sel' : ''}" data-v="${v}">${v}</button>`).join('');
+  $('#optRow').innerHTML = '<span class="lbl">選項數</span>' + [0, 1].map(k => `<div class="optGrp s${k}"><span class="ptag2">${k ? '2P' : '1P'}</span><div class="chips">${OPT_MODES.map(([v, t]) => `<button class="chip ${G.opt[k] === v ? 'sel' : ''}" data-side="${k}" data-v="${v}">${t}</button>`).join('')}</div></div>`).join('');
   renderLessons();
-  renderMath($('#subjList'));
 }
 function renderLessons() {
-  const ls = lessonsOf(G.subj);
-  $('#lessonList').innerHTML = ls.map((l, i) => {
-    const n = lessonCount(l), on = G.sel.has(i);
-    return `<button class="les ${on ? 'sel' : ''}" data-i="${i}" ${n ? '' : 'disabled'}><span class="box"></span><span>${esc(l.name)}</span><span class="cnt">${n} 題</span></button>`;
-  }).join('') || '<div class="empty">這個科目還沒有課別</div>';
-  renderMath($('#lessonList'));
-  let n = 0; G.sel.forEach(i => { if (ls[i]) n += lessonCount(ls[i]); });
-  $('#poolInfo').innerHTML = n ? `已選 ${G.sel.size} 個課別，共 <b>${n}</b> 題${n < 6 ? '（題目較少，會重複出現）' : ''}` : '請至少勾選一個有題目的課別';
-  $('#startBtn').disabled = !n;
+  const area = $('#bankArea');
+  area.className = G.same ? 'bankOne' : 'bankDual';
+  area.innerHTML = G.same ? bankBlock(0) : bankBlock(0) + bankBlock(1);
+  renderMath(area);
+  const n0 = sideCount(G.side[0]), n1 = G.same ? n0 : sideCount(G.side[1]);
+  $('#poolInfo').innerHTML = !n0 || !n1 ? (G.same ? '請至少勾選一個有題目的課別' : '兩位玩家都要勾選至少一個有題目的課別')
+    : G.same ? `雙方共用 <b>${n0}</b> 題` : `1P <b>${n0}</b> 題・2P <b>${n1}</b> 題`;
+  $('#startBtn').disabled = !n0 || !n1;
 }
 function savePref() {
-  const s = subjects()[G.subj], ls = lessonsOf(G.subj);
-  store('pixelDuel.pref', { subj: s && s.name, lessons: [...G.sel].map(i => ls[i] && ls[i].name), time: G.cfg.time, hp: G.cfg.hp });
+  const sideP = sd => { const s = subjects()[sd.subj], ls = lessonsOf(sd.subj); return { subj: s && s.name, lessons: [...sd.sel].map(i => ls[i] && ls[i].name) }; };
+  store('pixelDuel.pref', { same: G.same, sides: G.side.map(sideP), opt: G.opt, time: G.cfg.time, hp: G.cfg.hp });
 }
-$('#subjList').addEventListener('click', e => {
-  const b = e.target.closest('[data-i]'); if (!b) return;
-  G.subj = +b.dataset.i; G.sel = new Set();
-  const f = lessonsOf(G.subj).findIndex(l => lessonCount(l)); if (f >= 0) G.sel.add(f);
-  SFX.play('tap'); renderSetup();
+$('#modeList').addEventListener('click', e => {
+  const b = e.target.closest('[data-v]'); if (!b) return;
+  const same = b.dataset.v === '1';
+  if (!same && G.same) G.side[1] = { subj: G.side[0].subj, sel: new Set(G.side[0].sel) };
+  G.same = same; SFX.play('tap'); renderSetup();
 });
-$('#lessonList').addEventListener('click', e => {
-  const b = e.target.closest('[data-i]'); if (!b || b.disabled) return;
-  const i = +b.dataset.i; G.sel.has(i) ? G.sel.delete(i) : G.sel.add(i);
+$('#bankArea').addEventListener('click', e => {
+  const b = e.target.closest('[data-act]'); if (!b || b.disabled) return;
+  const sd = G.side[+b.dataset.side], i = +b.dataset.i;
+  if (b.dataset.act === 'subj') { sd.subj = i; sd.sel = new Set(); const f = lessonsOf(i).findIndex(l => lessonCount(l)); if (f >= 0) sd.sel.add(f); }
+  else if (b.dataset.act === 'les') sd.sel.has(i) ? sd.sel.delete(i) : sd.sel.add(i);
+  else if (b.dataset.act === 'all') { const valid = lessonsOf(sd.subj).map((l, k) => lessonCount(l) ? k : -1).filter(k => k >= 0); sd.sel = valid.every(k => sd.sel.has(k)) ? new Set() : new Set(valid); }
   SFX.play('tap'); renderLessons();
 });
-$('#allBtn').addEventListener('click', () => {
-  const ls = lessonsOf(G.subj), valid = ls.map((l, i) => lessonCount(l) ? i : -1).filter(i => i >= 0);
-  G.sel = valid.every(i => G.sel.has(i)) ? new Set() : new Set(valid);
-  SFX.play('tap'); renderLessons();
-});
+$('#optRow').addEventListener('click', e => { const b = e.target.closest('[data-v]'); if (!b) return; G.opt[+b.dataset.side] = +b.dataset.v; SFX.play('tap'); renderSetup(); });
 $('#timeList').addEventListener('click', e => { const b = e.target.closest('[data-v]'); if (!b) return; G.cfg.time = +b.dataset.v; SFX.play('tap'); renderSetup(); });
 $('#hpList').addEventListener('click', e => { const b = e.target.closest('[data-v]'); if (!b) return; G.cfg.hp = +b.dataset.v; SFX.play('tap'); renderSetup(); });
+function buildPool(sd) {
+  const ls = lessonsOf(sd.subj), pool = [];
+  [...sd.sel].sort((a, b) => a - b).forEach(i => (ls[i].questions || []).forEach(q => { if (validQ(q)) pool.push(normQ(q, ls[i].name)); }));
+  return pool;
+}
 $('#startBtn').addEventListener('click', () => {
-  const ls = lessonsOf(G.subj), pool = [];
-  [...G.sel].sort((a, b) => a - b).forEach(i => (ls[i].questions || []).forEach(q => { if (validQ(q)) pool.push(normQ(q, ls[i].name)); }));
-  if (!pool.length) return;
-  G.pool = pool; savePref(); SFX.play('ok'); openCreate();
+  const p0 = buildPool(G.side[0]), p1 = G.same ? p0 : buildPool(G.side[1]);
+  if (!p0.length || !p1.length) return;
+  G.pools = [p0, p1];
+  G.poolName = [0, 1].map(k => { const sd = G.side[G.same ? 0 : k], s = subjects()[sd.subj]; return s ? s.name : ''; });
+  savePref(); SFX.play('ok'); openCreate();
 });
 
 /* ================= 建立角色 ================= */
@@ -1344,9 +1400,15 @@ function startBattle() {
 function buildPanel(p) {
   const el = $('#pp' + p.i);
   el.className = 'ppanel p' + p.i;
-  el.innerHTML = `<div class="phead"><div class="ptag">${p.i ? '2P' : '1P'}</div><div class="pips"><i></i><i></i><i class="sk"></i><i></i><i class="ul"></i></div><span class="ctext"></span><span class="lockTag"></span>
+  el.innerHTML = `<div class="phead"><div class="ptag">${p.i ? '2P' : '1P'}</div><span class="subjTag">${esc(G.poolName ? G.poolName[p.i] : '')}・${optName(G.opt[p.i])}</span><div class="pips"><i></i><i></i><i class="sk"></i><i></i><i class="ul"></i></div><span class="ctext"></span><span class="lockTag"></span>
     <span class="nextTag"></span></div>
-    <div class="qbox"><div class="qtext"></div></div><div class="opts"></div><div class="cover"></div>`;
+    <div class="qbox"><div class="qtext"></div></div><div class="opts"></div><div class="zoom"></div><div class="cover"></div>`;
+  const zm = el.querySelector('.zoom');
+  zm.addEventListener('pointerdown', e => { e.preventDefault(); zm.classList.remove('on'); });
+  el.querySelector('.qbox').addEventListener('pointerdown', e => {
+    const qi = e.target.closest('.qimg'); if (!qi) return; const im = qi.querySelector('img'); if (!im) return;
+    e.preventDefault(); zm.innerHTML = `<img src="${esc(im.currentSrc || im.src)}" alt="">`; zm.classList.add('on');
+  });
   el.querySelector('.opts').addEventListener('pointerdown', e => {
     const b = e.target.closest('.opt'); if (!b) return; e.preventDefault(); answer(p.i, +b.dataset.k);
   });
@@ -1354,24 +1416,53 @@ function buildPanel(p) {
 }
 function setCovers(on, txt) { G.P.forEach(p => { if (!p.el) return; p.el.classList.toggle('covered', on); if (txt) p.el.querySelector('.cover').textContent = txt; }); }
 function nextQuestion(i) {
-  const p = G.P[i]; if (!G.pool.length) return;
+  const p = G.P[i], pool = G.pools[i]; if (!pool || !pool.length) return;
   if (!p.deck.length) {
-    p.deck = shuffle(G.pool.map((_, k) => k));
+    p.deck = shuffle(pool.map((_, k) => k));
     const n = p.deck.length;
     if (n > 1 && p.deck[n - 1] === p.lastQ) [p.deck[0], p.deck[n - 1]] = [p.deck[n - 1], p.deck[0]];
   }
   const qi = p.deck.pop(); p.lastQ = qi;
-  const q = G.pool[qi]; p.cur = q;
-  p.order = shuffle(q.options.map((_, k) => k));
+  const q = pool[qi]; p.cur = q;
+  p.order = pickOptions(q, G.opt[i] || 4);
   const qt = p.el.querySelector('.qtext'), ops = p.el.querySelector('.opts');
-  qt.innerHTML = (q.img ? imgHTML(q.img) : '') + esc(q.q);
+  const qb = p.el.querySelector('.qbox'); p.el.querySelector('.zoom').classList.remove('on');
+  qb.classList.toggle('hasImg', !!q.img); qb.classList.remove('wide'); qb.classList.toggle('noTxt', !String(q.q).trim());
+  qt.innerHTML = q.img ? `<div class="qimg">${imgHTML(q.img)}</div><div class="qtxt">${esc(q.q)}</div>` : esc(q.q);
+  if (q.img) fitImgs(qt.querySelector('.qimg'), im => {
+    // 比較左右排與上下排，哪一種能讓圖片顯示得比較大
+    const ar = im.naturalWidth / im.naturalHeight, W = qb.clientWidth - 24, H = qb.clientHeight - 16;
+    if (!String(q.q).trim()) { qb.classList.add('wide'); return; }
+    qb.classList.add('wide'); const tH = Math.min(qt.querySelector('.qtxt').scrollHeight, H * .4);
+    const colH = Math.min(H - tH - 6, W / ar), rowH = Math.min(H, W * .58 / ar);
+    qb.classList.toggle('wide', colH > rowH);
+  });
   const n = p.order.length;
   ops.style.gridTemplateRows = n <= 2 ? '1fr' : n <= 4 ? '1fr 1fr' : 'repeat(' + Math.ceil(n / 2) + ',1fr)';
   ops.innerHTML = p.order.map((oi, k) => `<button class="opt ${n === 3 && k === 2 ? 'full' : ''}" data-k="${k}"><span class="ol">${'ABCDEFGH'[k]}</span><span class="ot">${q.optImgs[oi] ? imgHTML(q.optImgs[oi]) : ''}${esc(q.options[oi])}</span></button>`).join('');
+  ops.querySelectorAll('.opt').forEach(b => { const box = b.querySelector('.ot'); if (box.querySelector('img')) { b.classList.add('hasImg'); fitImgs(box); } });
   renderMath(p.el.querySelector('.qbox')); renderMath(ops);
   p.el.querySelector('.qbox').scrollTop = 0;
 }
 const DMG = { hit: 10, skill: 25, ult: 60 };
+/* 讓題庫的圖片（可能被 QBank.imgHTML 包了外框或寫死尺寸）完整縮放在容器內 */
+/* 依選項數取出正解＋隨機錯誤選項，再打亂順序 */
+function pickOptions(q, limit) {
+  const all = q.options.map((_, k) => k);
+  if (all.length <= limit) return shuffle(all);
+  return shuffle([q.answer, ...shuffle(all.filter(k => k !== q.answer)).slice(0, limit - 1)]);
+}
+function fitImgs(box, onSize) {
+  if (!box) return;
+  box.querySelectorAll('img').forEach(im => {
+    for (let el = im.parentElement; el && el !== box; el = el.parentElement) {
+      el.style.cssText += ';height:100%;max-height:100%;width:auto;max-width:100%;min-height:0;margin:0;display:flex;align-items:center;justify-content:center';
+    }
+    im.removeAttribute('width'); im.removeAttribute('height');
+    im.style.cssText += ';max-width:100%;max-height:100%;width:auto;height:auto;object-fit:contain;display:block;margin:0 auto';
+    if (onSize) { if (im.complete && im.naturalWidth) onSize(im); else im.addEventListener('load', () => onSize(im), { once: true }); }
+  });
+}
 const calcDmg = (p, base) => p.hp / p.max < .3 ? Math.round(base * 1.25) : base;   // 落後時暗中加成，不顯示
 function tryUlt(i) { const p = G.P[i]; if (!p || !p.ultPending || G.over || !G.running) return; if (G.paused) return; p.ultPending = false; useUlt(i); }
 function answer(i, k) {
@@ -1632,6 +1723,7 @@ function showResults() {
       <div class="rsub">${ic('book')}錯題解析・${groups.size} 題</div>
       <div class="rwrong">${list || (p.total ? '<div class="nowrong">全部答對，太強了！</div>' : '<div class="nowrong" style="color:var(--dim)">這場沒有作答</div>')}</div>`;
   });
+  $('#scrResult').querySelectorAll('.wq img').forEach(im => { im.removeAttribute('width'); im.removeAttribute('height'); im.style.cssText += ';max-width:100%;max-height:22vh;width:auto;height:auto;object-fit:contain;display:block'; });
   renderMath($('#scrResult'));
 }
 function drawResult(now) {
@@ -1880,7 +1972,7 @@ async function enterAdmin() {
   if (r.v !== ADMIN_PW) { await dialog({ title: '密碼錯誤', msg: '請再試一次。' }); return; }
   ADM.bank = JSON.parse(JSON.stringify(BANK)); ADM.bank.version = 2;
   ADM.bank.subjects = (ADM.bank.subjects || []).map(s => ({ ...s, lessons: (s.lessons || []).map(l => ({ ...l, questions: l.questions || [] })) }));
-  ADM.si = Math.min(G.subj, Math.max(0, ADM.bank.subjects.length - 1)); ADM.li = 0; setDirty(false);
+  ADM.si = Math.min(G.side[0].subj, Math.max(0, ADM.bank.subjects.length - 1)); ADM.li = 0; setDirty(false);
   showScreen('scrAdmin'); renderAdmin();
 }
 function setDirty(v, msg) {
@@ -1957,7 +2049,7 @@ async function saveAdmin() {
   try {
     if (HUB_SAVE) { await QBank.save(clean); BANK_SRC = '使用共用題庫'; setDirty(false, '已儲存到網站共用題庫'); }
     else { localStorage.setItem('pixelDuel.localBank', JSON.stringify(clean)); BANK_SRC = '使用本機暫存題庫'; setDirty(false, '已儲存（暫存在這台電腦）'); }
-    BANK = clean; G.sel = new Set(); initSelection();
+    BANK = clean; initSelection();
   } catch (err) { await dialog({ title: '儲存失敗', msg: err.message || String(err) }); }
 }
 /* 題目編輯 */

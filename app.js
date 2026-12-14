@@ -261,6 +261,15 @@ function renderGrid() {
   const L = filtered();
   $('#count').textContent = `共 ${L.length} 個遊戲`;
   $('#empty').hidden = L.length > 0;
+  $('#grid').classList.toggle('reo', REORDER && isTeacher() && !STUDENT && F.sort === 'default');
+  if (REORDER && isTeacher() && !STUDENT && F.sort === 'default') {   // 排序模式：精簡清單，按住 ⠿ 拖曳
+    $('#grid').innerHTML = `<p class="note reo-tip">按住左邊的 ⠿ 上下拖曳；長距離可以用「移到最前／最後」。只會調整目前篩選出來的這些遊戲之間的順序。</p>` +
+      L.map((g, i) => `<div class="reo-row" data-rid="${esc(g.id)}" style="--sc:${subjColor(g._subjects.find(x => x !== '全科') || '')}">
+        <span class="reo-h" data-handle="1" title="按住拖曳">⠿</span><span class="reo-n">${i + 1}</span>
+        <span class="reo-t">${esc(g.title)}<small class="muted">${esc(g._all ? '全科' : g._subjects.join('・'))}</small></span>
+        <button class="btn sm" data-mvto="first" data-id="${esc(g.id)}" title="移到最前">⤒</button><button class="btn sm" data-mv="-1" data-id="${esc(g.id)}" title="往前">↑</button><button class="btn sm" data-mv="1" data-id="${esc(g.id)}" title="往後">↓</button><button class="btn sm" data-mvto="last" data-id="${esc(g.id)}" title="移到最後">⤓</button></div>`).join('');
+    return;
+  }
   const wsCount = {}; DB.worksheets.forEach(w => wsCount[w.gameId] = (wsCount[w.gameId] || 0) + 1);
   $('#grid').innerHTML = L.map(g => {
     const grades = g._grades.length ? g._grades.map(x => GRADE_SHORT[x] || x).join('、') + '年級' : '不分年級';
@@ -279,7 +288,7 @@ function renderGrid() {
           <span class="pill">${esc(grades)}</span>
           ${g.difficulty ? `<span class="pill">${esc(g.difficulty)}</span>` : ''}
           ${!STUDENT && plat ? `<span class="pill">${esc(plat)}</span>` : ''}
-          ${!STUDENT && g._qsets.length ? `<span class="pill qb" title="${esc(qsetNames(g))}">題庫 ${g._qsets.length} 組</span>` : ''}
+          ${!STUDENT && g._qsets.length ? `<span class="pill qb" title="${esc(qsetNames(g))}">題庫 ${g._qsets.length} 組${g.diffs ? '・' + esc(split(g.diffs).join('/')) : ''}</span>` : ''}
           ${!STUDENT && isTeacher() && g._bank && !g._qsets.length ? `<span class="pill qb0" title="這個遊戲可以共用題庫，但還沒指定題組">可用題庫・未指定</span>` : ''}
           ${!STUDENT && isTeacher() && !g.studentVisible ? `<span class="pill off">學生不可見</span>` : ''}
         </div>
@@ -313,6 +322,7 @@ document.addEventListener('click', e => {
   if (d.tag != null && (t.closest('#tagRow') || t.closest('#grid'))) { F.tags.has(d.tag) ? F.tags.delete(d.tag) : F.tags.add(d.tag); return rerender(); }
   if (d.favid) { FAVS.has(d.favid) ? FAVS.delete(d.favid) : FAVS.add(d.favid); writeJSON(LS.favs, [...FAVS]); return rerender(); }
   if (d.mv) return moveGame(d.id, Number(d.mv));
+  if (d.mvto) return moveTo(d.id, d.mvto);
   if (d.ws) return openWorksheets(d.ws);
   if (d.edit) return openGameForm(DB.games.find(g => g.id === d.edit));
 });
@@ -320,8 +330,59 @@ function rerender() { renderTop(); renderCats(); renderFilters(); renderGrid(); 
 let qT;
 $('#q').addEventListener('input', e => { clearTimeout(qT); qT = setTimeout(() => { F.q = e.target.value.trim(); renderFilters(); renderGrid(); syncURL(); }, 150); });
 $('#sort').addEventListener('change', e => { F.sort = e.target.value; if (F.sort !== 'default') REORDER = false; renderFilters(); renderGrid(); });
-$('#reorderBtn').addEventListener('click', () => { REORDER = !REORDER; renderFilters(); renderGrid(); if (REORDER) toast('按卡片上的「前移／後移」調整順序；順序會存起來，所有人看到的都一樣', 4000); });
+$('#reorderBtn').addEventListener('click', () => { REORDER = !REORDER; renderFilters(); renderGrid(); if (REORDER) toast('按住 ⠿ 拖曳，或用箭頭調整順序；順序會存起來，所有人看到的都一樣', 4000); });
 /** 老師調整遊戲順序：和目前畫面上相鄰的那一個互換，並重新編號存回後台 */
+/** 把目前篩選出來的遊戲排成 ids 的順序（其他遊戲位置不動），並存到後台 */
+async function applyOrder(ids) {
+  const G = DB.games.map((g, k) => [g, k]).sort((a, b) => (a[0]._order - b[0]._order) || (a[1] - b[1])).map(x => x[0]);
+  const want = new Set(ids), slots = []; G.forEach((g, k) => { if (want.has(g.id)) slots.push(k); });
+  const byId = Object.fromEntries(G.map(g => [g.id, g]));
+  slots.forEach((k, n) => { G[k] = byId[ids[n]]; });
+  const orders = [];
+  G.forEach((g, k) => { const o = (k + 1) * 10; if (g._order !== o) { orders.push({ id: g.id, order: o }); g._order = o; g.order = String(o); } });
+  renderGrid();
+  if (!orders.length) return;
+  try { await apiPost('setOrders', { sheet: 'games', orders }); toast('順序已儲存', 1200); } catch (err) { toast(err.message); load(true); }
+}
+function moveTo(id, where) { const ids = filtered().map(g => g.id).filter(x => x !== id); where === 'first' ? ids.unshift(id) : ids.push(id); applyOrder(ids); }
+// 拖曳（滑鼠、手指、觸控筆都可以）
+(function () {
+  let drag = null;
+  const rows = () => [...$('#grid').querySelectorAll('.reo-row')];
+  $('#grid').addEventListener('pointerdown', e => {
+    const h = e.target.closest('[data-handle]'); if (!h) return;
+    e.preventDefault();
+    const row = h.closest('.reo-row'), r = row.getBoundingClientRect();
+    const ghost = row.cloneNode(true); ghost.classList.add('reo-ghost'); ghost.style.width = r.width + 'px'; ghost.style.left = r.left + 'px'; ghost.style.top = r.top + 'px';
+    document.body.appendChild(ghost); row.classList.add('reo-ph');
+    drag = { row, ghost, dy: e.clientY - r.top, before: rows().map(x => x.dataset.rid).join(), y: e.clientY };
+    h.setPointerCapture && h.setPointerCapture(e.pointerId);
+  });
+  const step = () => {   // 靠近畫面上下緣時自動捲動
+    if (!drag) return;
+    const m = 70, y = drag.y, H = window.innerHeight;
+    const v = y < m ? -(m - y) / 3 : y > H - m ? (y - (H - m)) / 3 : 0;
+    if (v) { window.scrollBy(0, v); place(); }
+    drag.raf = requestAnimationFrame(step);
+  };
+  const place = () => {
+    drag.ghost.style.top = (drag.y - drag.dy) + 'px';
+    const list = rows().filter(x => x !== drag.row);
+    let target = null;
+    for (const x of list) { const b = x.getBoundingClientRect(); if (drag.y < b.top + b.height / 2) { target = x; break; } }
+    const grid = $('#grid');
+    if (target) { if (drag.row.nextElementSibling !== target) grid.insertBefore(drag.row, target); }
+    else if (grid.lastElementChild !== drag.row) grid.appendChild(drag.row);
+  };
+  document.addEventListener('pointermove', e => { if (!drag) return; e.preventDefault(); drag.y = e.clientY; if (!drag.raf) drag.raf = requestAnimationFrame(step); place(); }, { passive: false });
+  const end = () => {
+    if (!drag) return;
+    cancelAnimationFrame(drag.raf); drag.ghost.remove(); drag.row.classList.remove('reo-ph');
+    const ids = rows().map(x => x.dataset.rid), changed = ids.join() !== drag.before; drag = null;
+    if (changed) applyOrder(ids);
+  };
+  document.addEventListener('pointerup', end); document.addEventListener('pointercancel', end);
+})();
 async function moveGame(id, dir) {
   const L = filtered(), i = L.findIndex(g => g.id === id), j = i + dir;
   if (i < 0 || j < 0 || j >= L.length) return toast(dir < 0 ? '已經是第一個了' : '已經是最後一個了');
@@ -463,7 +524,10 @@ function openGameForm(g) {
       ${isTeacher() ? `<div class="checks"><label><input type="checkbox" name="bank" ${g._bank ? 'checked' : ''}> 這個遊戲可以共用題庫<span class="hint">　勾選後才會出現題組選項（遊戲要先改造成可讀共用題庫）</span></label></div>
       <div id="qsWrap" ${g._bank ? '' : 'hidden'}><label>使用的題庫（題組）<span class="hint">勾選的題組會成為遊戲裡的課別；學生在遊戲裡可以自己選要練哪幾組</span>
         <div class="qs-pick" id="qsPick">${DB.qsets.length ? sortSets(DB.qsets).map(s => `<label data-qsubj="${esc(s.subject)}" data-qsub="${esc(s.sub || '')}"><input type="checkbox" name="qset" value="${esc(s.id)}" ${g._qsets && g._qsets.includes(s.id) ? 'checked' : ''}> <span>${esc(s.name)} <small class="muted">${esc([s.subject, s.sub].filter(Boolean).join('・'))}・${s.count} 題</small></span></label>`).join('') : '<span class="muted">還沒有題組，可在「題庫」建立。</span>'}</div>
-        <div class="checks"><label><input type="checkbox" id="qsAll"> 顯示所有科目的題組</label></div></label></div>` : ''}
+        <div class="checks"><label><input type="checkbox" id="qsAll"> 顯示所有科目的題組</label></div></label>
+        <label>出題難度<span class="hint">都不勾＝全部難度。某個題組符合的題目不到 5 題時，那個題組會改出全部題目</span>
+          <div class="checks">${DIFFS.map(d => `<label><input type="checkbox" name="diffs" value="${d}" ${split(g.diffs).includes(d) ? 'checked' : ''}> ${d}</label>`).join('')}</div>
+          <small class="muted" id="dcInfo"></small></label></div>` : ''}
       ${isTeacher() ? `<div class="checks"><label><input type="checkbox" name="studentVisible" ${g.studentVisible ? 'checked' : ''}> 學生版可以看到這個遊戲</label></div>` : ''}
       <div class="actions">
         ${edit && isTeacher() ? '<button class="btn danger" type="button" id="hideG">隱藏</button><button class="btn danger" type="button" id="delG">永久刪除</button><span style="flex:1"></span>' : ''}
@@ -516,6 +580,17 @@ function openGameForm(g) {
     g.sub = ''; fillSubs(); filterQs();
   };
   if (f.bank) f.bank.onchange = () => { $('#qsWrap').hidden = !f.bank.checked; };
+  const dcInfo = () => {   // 顯示勾選的題組裡各難度有幾題
+    const el = $('#dcInfo'); if (!el) return;
+    const ids = [...f.querySelectorAll('[name=qset]:checked')].map(x => x.value), want = [...f.querySelectorAll('[name=diffs]:checked')].map(x => x.value);
+    if (!ids.length) { el.textContent = ''; return; }
+    const tot = {}; ids.forEach(id => { const s = DB.qsets.find(x => x.id === id); Object.entries((s && s.dc) || {}).forEach(([k, n]) => tot[k] = (tot[k] || 0) + n); });
+    const few = want.length ? ids.map(id => DB.qsets.find(x => x.id === id)).filter(s => s && want.reduce((a, d) => a + ((s.dc || {})[d] || 0), 0) < 5) : [];
+    el.textContent = '勾選的題組：' + ([...DIFFS, '未分'].filter(k => tot[k]).map(k => `${k === '未分' ? '未分難度' : k} ${tot[k]} 題`).join('、') || '沒有題目') +
+      (few.length ? `。⚠ ${few.map(s => s.name).join('、')} 符合難度的題目不到 5 題，會出全部題目` : '');
+  };
+  f.addEventListener('change', e => { if (e.target.name === 'qset' || e.target.name === 'diffs') dcInfo(); });
+  dcInfo();
   fillSubjects(); filterQs();
   $('#cancelG').onclick = closeModal;
   if (edit && isTeacher()) {
@@ -540,9 +615,10 @@ function openGameForm(g) {
       studentVisible: f.studentVisible ? f.studentVisible.checked : true,
       status: edit ? g.status : '',
       bank: f.bank ? f.bank.checked : false,
-      qsets: f.bank && f.bank.checked ? [...f.querySelectorAll('[name=qset]:checked')].map(x => x.value).join(',') : ''
+      qsets: f.bank && f.bank.checked ? [...f.querySelectorAll('[name=qset]:checked')].map(x => x.value).join(',') : '',
+      diffs: [...f.querySelectorAll('[name=diffs]:checked')].map(x => x.value).join(',')
     };
-    if (!isTeacher()) { delete game.qsets; delete game.bank; }
+    if (!isTeacher()) { delete game.qsets; delete game.bank; delete game.diffs; }
     if (!game.subject) return toast('請至少選一個科目／領域');
     if (!/^(https:\/\/|games\/)/.test(game.url)) return toast('遊戲連結需以 https:// 開頭');
     busy(btn, true);

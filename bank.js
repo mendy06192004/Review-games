@@ -411,7 +411,7 @@ function viewEdit() {
   const opts = optsOf(q).slice(0, 4); while (opts.length < 4) opts.push('');
   const oimg = [q.oimg0, q.oimg1, q.oimg2, q.oimg3].map(x => x || '');
   const mySets = new Set(split(q.sets));
-  const imgBox = (key, src, small) => `<div class="imgbox ${small ? 'sm' : ''}" data-imgkey="${key}" title="點選上傳、拖曳圖片進來，或在左邊欄位按 Ctrl+V 貼上截圖">
+  const imgBox = (key, src, small) => (src || !navigator.clipboard || !navigator.clipboard.read ? '' : `<button type="button" class="btn sm pastebtn" data-paste="${key}" title="貼上剛剛截圖或複製的圖片">📋 貼上${small ? '' : '圖片'}</button>`) + `<div class="imgbox ${small ? 'sm' : ''}" data-imgkey="${key}" title="點選上傳、拖曳圖片進來，或在左邊欄位按 Ctrl+V 貼上截圖">
       ${src ? `<img src="${esc(src)}" alt=""><button type="button" class="imgx" data-imgdel="${key}" title="移除圖片">×</button>` : `<span>${small ? '＋圖' : '＋ 加入圖片（點選／拖曳／Ctrl+V 貼上）'}</span>`}</div>`;
   v.innerHTML = `<button class="link" data-e="cancel">← 返回</button>
     <h2 class="bk-h2">${edit ? '編輯題目' : '新增題目'}</h2>
@@ -427,6 +427,7 @@ function viewEdit() {
       <div id="qPick"></div>
       <label>放在哪些題組<span class="hint">可以複選</span>
         <div class="set-chips">${H.sortSets(BK.qsets.filter(s => s.status !== 'hidden' || mySets.has(s.id))).map(s => `<label class="chip-cb"><input type="checkbox" name="set" value="${esc(s.id)}" ${mySets.has(s.id) ? 'checked' : ''}> ${esc(s.name)}</label>`).join('') || '<span class="muted">還沒有題組</span>'}</div></label>
+      ${String(q.tags || '').startsWith('待補圖') ? `<p class="note warn" id="picNote">📌 ${esc(q.tags)}<br><small>到原檔截圖後，按下面的「貼上圖片」或把圖拖進框裡；儲存時有圖就會自動移除這個標記。</small></p>` : ''}
       <div class="symbar" id="symbar">${SYMBOLS.map(([t, v], i) => `<button type="button" data-sym="${i}" title="${esc(v)}">${esc(t)}</button>`).join('')}<span class="muted small">先點要輸入的欄位，再按符號</span></div>
       <label>題目 *<textarea name="question" data-field="q" rows="3" placeholder="數學式用 $…$ 包起來，例如 $\\dfrac{1}{2}$；化學式 $\\ce{H2O}$">${esc(q.question || '')}</textarea></label>
       <div class="preview-box"><small class="muted">預覽</small><div id="pvQ" class="pv"></div></div>
@@ -449,14 +450,16 @@ function viewEdit() {
     qid: q.qid || '', subject: f.subject.value, sub: f.sub.value, grade: f.grade.value, semester: f.semester.value, version: f.version.value, unit: f.unit.value.trim(),
     sets: [...f.querySelectorAll('[name=set]:checked')].map(x => x.value).join(','),
     question: f.question.value, options: [0, 1, 2, 3].map(i => f['opt' + i].value), answer: Number((f.querySelector('[name=answer]:checked') || {}).value || 0),
-    explanation: f.explanation.value, difficulty: f.difficulty.value, tags: f.tags.value, status: q.status || 'active', ...imgs
+    explanation: f.explanation.value, difficulty: f.difficulty.value, status: q.status || 'active', ...imgs,
+    tags: Object.values(imgs).some(Boolean) ? f.tags.value.replace(/^待補圖[^,，]*[,，]?\s*/, '') : f.tags.value
   });
   let dT;
-  const saveDraft = () => { clearTimeout(dT); dT = setTimeout(() => { try { localStorage.setItem(DRAFT_KEY, JSON.stringify({ at: Date.now(), from, data: collect() })); $('#draftNote').textContent = '草稿已自動暫存在這台電腦'; } catch (_) { $('#draftNote').textContent = '（圖片太大，草稿無法暫存，請記得儲存）'; } }, 600); };
+  const saveDraft = () => { clearTimeout(dT); dT = setTimeout(() => { if (!document.body.contains(f)) return; try { localStorage.setItem(DRAFT_KEY, JSON.stringify({ at: Date.now(), from, data: collect() })); $('#draftNote').textContent = '草稿已自動暫存在這台電腦'; } catch (_) { $('#draftNote').textContent = '（圖片太大，草稿無法暫存，請記得儲存）'; } }, 600); };
   let pT;
   const preview = () => { clearTimeout(pT); pT = setTimeout(() => {
     const put = (id, t) => { const el = $('#' + id); if (!el) return; el.textContent = t; math(el); };
     put('pvQ', f.question.value); put('pvX', f.explanation.value);
+    if (!document.body.contains(f)) return;
     [0, 1, 2, 3].forEach(i => { const t = f['opt' + i].value; const el = $('#pvO' + i); el.hidden = !/\$|\\/.test(t); put('pvO' + i, t); });
   }, 150); };
   const changed = () => { setDirty(true); saveDraft(); preview(); };
@@ -485,13 +488,23 @@ function viewEdit() {
     changed();
   };
   // 圖片：點選、拖曳、貼上
-  const setImg = (key, data) => { imgs[key] = data; const box = f.querySelector(`[data-imgkey="${key}"]`); const small = box.classList.contains('sm'); box.outerHTML = imgBox(key, data, small); changed(); };
+  const setImg = (key, data) => { imgs[key] = data; const box = f.querySelector(`[data-imgkey="${key}"]`); const small = box.classList.contains('sm'); const pb = f.querySelector(`[data-paste="${key}"]`); if (pb) pb.remove(); box.outerHTML = imgBox(key, data, small); changed(); };
   const handleFile = async (key, file) => {
     if (!file || !/^image\//.test(file.type)) return toast('請選擇圖片檔');
     try { const d = await compressImage(file, key === 'img' ? 1100 : 640); setImg(key, d); toast(`圖片已加入（${Math.round(d.length * 0.75 / 1024)} KB）`); }
     catch (err) { toast(err.message); }
   };
-  f.addEventListener('click', e => {
+  f.addEventListener('click', async e => {
+    const pb = e.target.closest('[data-paste]');
+    if (pb) {
+      e.preventDefault();
+      try {
+        const items = await navigator.clipboard.read();
+        for (const it of items) { const t = it.types.find(x => /^image\//.test(x)); if (t) { const blob = await it.getType(t); return handleFile(pb.dataset.paste, new File([blob], 'paste.' + t.split('/')[1], { type: t })); } }
+        toast('剪貼簿裡沒有圖片。請先截圖或在圖片上按「拷貝」');
+      } catch (_) { toast('無法讀取剪貼簿，請允許貼上，或改用點選上傳'); }
+      return;
+    }
     const del = e.target.closest('[data-imgdel]'); if (del) { e.stopPropagation(); setImg(del.dataset.imgdel, ''); return; }
     const box = e.target.closest('[data-imgkey]'); if (!box) return;
     const inp = document.createElement('input'); inp.type = 'file'; inp.accept = 'image/*';

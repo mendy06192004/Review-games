@@ -277,3 +277,13 @@ code{background:#f3f4f6;border-radius:4px;padding:0 4px;font-size:13px}
   .stick .cats button{padding:6px 12px}
   .search-row input{padding:8px 12px}
 }
+
+/* 學生公告 */
+.ann{display:flex;gap:10px;align-items:flex-start;background:#fffbeb;border:1px solid #fcd34d;border-radius:12px;padding:10px 12px;margin:0 0 10px;box-shadow:var(--shadow)}
+.ann-i{font-size:20px;line-height:1.4}
+.ann-t{flex:1;font-size:16px;line-height:1.6;white-space:pre-wrap;overflow-wrap:anywhere;color:#78350f}
+.ann-x{border:none;background:none;font-size:16px;color:#92400e;padding:2px 6px;border-radius:6px}
+.ann-ed{border:1px solid var(--line);border-radius:10px;padding:10px;margin:8px 0;background:#fff}
+.ann-ed textarea{width:100%;box-sizing:border-box;border:1px solid var(--line2);border-radius:8px;padding:8px;resize:vertical}
+.ann-opts{display:flex;flex-wrap:wrap;gap:6px 14px;align-items:center;margin-top:8px;font-size:14px}
+.inl{display:inline-flex;align-items:center;gap:4px}

@@ -176,6 +176,20 @@ function syncURL() {
 }
 
 /* ============================== 畫面 ============================== */
+/* ---------- 學生版首頁公告 ---------- */
+const annKey = a => 'ann-closed:' + a.id + ':' + a.text.length + ':' + a.text.slice(0, 8);
+function todayStr() { const d = new Date(); return d.getFullYear() + '-' + String(d.getMonth() + 1).padStart(2, '0') + '-' + String(d.getDate()).padStart(2, '0'); }
+function activeAnns() {
+  return (DB.settings.announcements || []).filter(a => a && a.on !== false && a.text && (!a.until || a.until >= todayStr()) &&
+    (!(a.grades || []).length || (SGRADE && a.grades.includes(SGRADE))));
+}
+function renderAnn(hide) {
+  const box = $('#annBox'); if (!box) return;
+  let list = (STUDENT && !hide) ? activeAnns() : [];
+  list = list.filter(a => { try { return !localStorage.getItem(annKey(a)); } catch (_) { return true; } });
+  box.innerHTML = list.map(a => `<div class="ann" role="note"><span class="ann-i" aria-hidden="true">📢</span><div class="ann-t">${esc(a.text)}</div><button class="ann-x" data-annx="${esc(a.id)}" aria-label="關閉公告">✕</button></div>`).join('');
+  box.onclick = e => { const b = e.target.closest('[data-annx]'); if (!b) return; const a = list.find(x => x.id === b.dataset.annx); try { if (a) localStorage.setItem(annKey(a), '1'); } catch (_) {} renderAnn(hide); };
+}
 function render() {
   $('#siteName').textContent = CFG.SITE_NAME || '教學遊戲整合網站';
   document.title = (CFG.SITE_NAME || '教學遊戲整合網站') + (STUDENT ? '｜學生版' : '');
@@ -188,6 +202,7 @@ function render() {
   $('#hub').hidden = needGrade || bank || tools;
   $('#bankPage').hidden = !bank;
   $('#toolsPage').hidden = !tools;
+  renderAnn(bank || tools);
   if (bank) { if (window.renderBankPage) window.renderBankPage(); }
   else if (tools) { if (window.renderToolsPage) window.renderToolsPage(); }
   else if (!needGrade) { renderCats(); renderFilters(); renderGrid(); }
@@ -682,7 +697,7 @@ async function openAdmin(tab) {
   const hG = A.games.filter(g => g.status === 'hidden');
   pendingCount = pG.length + pW.length; renderTop();
   const versions = A.settings.versions || {}, pubs = A.settings.publishers || ['翰林', '南一', '康軒'];
-  const tabs = [['pending', `待審核（${pendingCount}）`], ['hidden', `已隱藏（${hG.length}）`], ['versions', '版本設定'], ['backup', '備份'], ['log', '操作紀錄']];
+  const tabs = [['pending', `待審核（${pendingCount}）`], ['hidden', `已隱藏（${hG.length}）`], ['ann', '學生公告'], ['versions', '版本設定'], ['backup', '備份'], ['log', '操作紀錄']];
   let html = `<h2>管理</h2><div class="tabs">${tabs.map(([k, n]) => `<button data-tab="${k}" class="${tab === k ? 'on' : ''}">${n}</button>`).join('')}</div>`;
   if (tab === 'pending') {
     html += `<h3>投稿的遊戲</h3>` + (pG.length ? `<table><tr><th>名稱</th><th>科目</th><th>連結</th><th></th></tr>${pG.map(g => `<tr><td>${esc(g.title)}<br><small class="muted">${esc(g.description || '')}</small></td><td>${esc(g.subject)}</td><td><a href="${esc(g.url)}" target="_blank" rel="noopener">開啟</a></td>
@@ -696,6 +711,20 @@ async function openAdmin(tab) {
     html += `<p class="muted">把全站資料（遊戲、題庫、題組、學習單清單、工具箱、設定）打包成一個檔案下載到這台電腦，建議定期備份，或在大量整理、刪除之前先備份一次。</p>
       <div class="actions" style="justify-content:flex-start"><button class="btn primary" id="dlBackup">下載全站備份（.json）</button></div>
       <p class="note">備份檔不含上傳到雲端硬碟的學習單檔案本身（那些檔案本來就在你的雲端硬碟）。檔案裡有題目的圖片，題庫圖片多的話檔案會比較大。<br>另外，Google 試算表本身也有版本記錄：檔案 → 版本記錄，可以還原到之前的任一時間點。</p>`;
+  } else if (tab === 'ann') {
+    const L = (A.settings.announcements || []);
+    const row = a => `<div class="ann-ed" data-aid="${esc(a.id || '')}">
+      <textarea rows="3" maxlength="500" placeholder="想對學生說的話（500 字內）">${esc(a.text || '')}</textarea>
+      <div class="ann-opts">
+        <label class="inl"><input type="checkbox" data-a="on" ${a.on !== false ? 'checked' : ''}> 顯示</label>
+        <span class="inl">給：<label class="inl"><input type="checkbox" data-a="all" ${!(a.grades || []).length ? 'checked' : ''}> 全部</label>${['7', '8', '9'].map(g => `<label class="inl"><input type="checkbox" data-a="g${g}" ${(a.grades || []).includes(g) ? 'checked' : ''}> ${GRADE_NAME[g]}</label>`).join('')}</span>
+        <label class="inl">到期日<input type="date" data-a="until" value="${esc(a.until || '')}"></label>
+        <button class="btn sm danger" data-adel="1">刪除</button>
+      </div></div>`;
+    html += `<p class="muted">會顯示在「學生版」首頁最上面。可以只給某個年級看、設定到期日（到期那天最後一天還會顯示），學生看完可以按 ✕ 關掉。</p>
+      <div id="annList">${L.map(row).join('') || '<p class="muted" id="annNone">目前沒有公告。</p>'}</div>
+      <div class="actions" style="justify-content:flex-start"><button class="btn" id="annAdd">＋ 新增一則</button><button class="btn primary" id="annSave">儲存公告</button></div>
+      <template id="annTpl">${row({ on: true })}</template>`;
   } else if (tab === 'versions') {
     html += `<p class="muted">設定各年級目前使用的教材版本。學生版與題庫會依這裡的設定，預設顯示對應版本的單元。</p>
       <table><tr><th>科目</th>${['7', '8', '9'].map(g => `<th>${GRADE_NAME[g]}</th>`).join('')}</tr>
@@ -720,6 +749,15 @@ async function openAdmin(tab) {
       }
       if (b.dataset.gs) { busy(b, true); await apiPost('setGameStatus', { id: b.dataset.gs, status: b.dataset.st }); toast('已更新'); load(true); return openAdmin(tab); }
       if (b.dataset.wsid) { busy(b, true); await apiPost('setWorksheetStatus', { id: b.dataset.wsid, status: b.dataset.st }); toast('已更新'); load(true); return openAdmin(tab); }
+      if (b.id === 'annAdd') { const n = $('#annNone'); if (n) n.remove(); $('#annList').insertAdjacentHTML('beforeend', $('#annTpl').innerHTML); return; }
+      if (b.dataset.adel) { b.closest('.ann-ed').remove(); return; }
+      if (b.id === 'annSave') {
+        const list = [...$('#annList').querySelectorAll('.ann-ed')].map(d => {
+          const q = k => d.querySelector(`[data-a=${k}]`), gs = ['7', '8', '9'].filter(g => q('g' + g).checked);
+          return { id: d.dataset.aid, text: d.querySelector('textarea').value.trim(), on: q('on').checked, grades: q('all').checked ? [] : gs, until: q('until').value };
+        }).filter(x => x.text);
+        busy(b, true, '儲存中…'); await apiPost('setSetting', { key: 'announcements', value: list }); toast('公告已儲存'); await load(true); busy(b, false); return openAdmin('ann');
+      }
       if (b.id === 'saveVer') {
         const v = {};
         $('#modalBody').querySelectorAll('[data-vs]').forEach(s => { (v[s.dataset.vs] = v[s.dataset.vs] || {})[s.dataset.vg] = s.value; });

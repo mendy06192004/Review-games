@@ -287,3 +287,4 @@ code{background:#f3f4f6;border-radius:4px;padding:0 4px;font-size:13px}
 .ann-ed textarea{width:100%;box-sizing:border-box;border:1px solid var(--line2);border-radius:8px;padding:8px;resize:vertical}
 .ann-opts{display:flex;flex-wrap:wrap;gap:6px 14px;align-items:center;margin-top:8px;font-size:14px}
 .inl{display:inline-flex;align-items:center;gap:4px}
+.pill.dif-基礎{background:#ecfdf5;color:#047857}.pill.dif-一般{background:#eff6ff;color:#1d4ed8}.pill.dif-進階{background:#faf5ff;color:#7e22ce}

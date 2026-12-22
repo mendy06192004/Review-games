@@ -48,7 +48,7 @@ button{font:inherit;color:inherit;cursor:pointer}
 .hud-l{display:flex;gap:8px;align-items:baseline}
 .hud-l b{font-family:var(--display);font-size:17px;color:var(--gold)}
 .hud-r{display:flex;gap:6px;flex-wrap:wrap}
-.chip{font-size:11px;padding:2px 8px;border:1px solid var(--gold-dim);border-radius:99px}
+.chip{font-size:13px;padding:2px 8px;border:1px solid var(--gold-dim);border-radius:99px}
 #battle{position:absolute;left:0;right:0;top:calc(max(10px,env(safe-area-inset-top)) + 30px);z-index:5;display:none;padding:0 14px;gap:10px;justify-content:space-between;align-items:center}
 #battle.on{display:none}
 #app.quiz #hud{display:none}
@@ -61,48 +61,48 @@ button{font:inherit;color:inherit;cursor:pointer}
 .bstat .bossbar{max-width:62%}
 .hearts{font-size:20px;letter-spacing:2px;color:#ff7b8f;text-shadow:0 0 8px rgba(255,80,110,.6)}
 .hearts span{color:rgba(255,255,255,.25);text-shadow:none}
-.bossbar{flex:1;max-width:58%;text-align:right;font-size:12px}
-.bossbar b{font-family:var(--display);font-size:14px;color:var(--gold)}
+.bossbar{flex:1;max-width:58%;text-align:right;font-size:14px}
+.bossbar b{font-family:var(--display);font-size:16px;color:var(--gold)}
 .bossbar .hp{height:9px;border-radius:5px;background:rgba(255,255,255,.15);overflow:hidden;margin-top:3px;border:1px solid rgba(255,255,255,.2)}
 .bossbar .hp i{display:block;height:100%;margin-left:auto;background:linear-gradient(90deg,#ff9c8a,#e3c27a);transition:width .4s}
 #toasts{position:absolute;left:0;right:0;bottom:12px;z-index:6;display:flex;flex-direction:column;align-items:center;gap:6px;pointer-events:none}
-.toast{padding:6px 14px;border-radius:99px;background:rgba(18,14,44,.92);border:1px solid var(--gold);font-size:14px;color:var(--gold);animation:tin .3s ease-out;transition:opacity .4s}
+.toast{padding:6px 14px;border-radius:99px;background:rgba(18,14,44,.92);border:1px solid var(--gold);font-size:16px;color:var(--gold);animation:tin .3s ease-out;transition:opacity .4s}
 .toast.out{opacity:0}
 @keyframes tin{from{transform:translateY(8px);opacity:0}}
-#panel{position:relative;flex:none;height:clamp(228px,37%,310px);padding:18px 16px calc(14px + env(safe-area-inset-bottom));overflow-y:auto;background:linear-gradient(180deg,rgba(30,25,70,.98),rgba(16,12,38,1));border-top:1px solid var(--gold-dim);box-shadow:0 -10px 30px rgba(0,0,0,.4);z-index:7;transition:height .3s}
+#panel{position:relative;flex:none;height:clamp(228px,37%,310px);padding:18px 16px calc(14px + env(safe-area-inset-bottom));overflow-y:auto;background:linear-gradient(180deg,rgba(30,25,70,.98),rgba(16,12,38,1));border-top:1px solid var(--gold-dim);box-shadow:0 -10px 30px rgba(0,0,0,.4);z-index:7}
 #app.quiz #panel{height:64%;padding-top:12px}
 .btn{min-height:44px;padding:8px 12px;border:1px solid var(--gold-dim);border-radius:10px;background:rgba(255,255,255,.05);text-align:center;line-height:1.35}
 .btn:hover{background:rgba(227,194,122,.14)}
 .btn:focus-visible,input:focus-visible,.opt:focus-visible{outline:2px solid var(--cyan);outline-offset:2px}
 .btn:disabled{opacity:.38;cursor:not-allowed}
 .btn.primary{background:linear-gradient(180deg,#f0d392,#c79b45);color:#1b1230;border-color:#f0d392;font-weight:700}
-.btn.sm{min-height:34px;padding:4px 12px;font-size:13px}
-.btn small{display:block;font-size:11px;opacity:.75;margin-top:2px}
+.btn.sm{min-height:34px;padding:4px 12px;font-size:calc(15px * var(--f,1))}
+.btn small{display:block;font-size:calc(14px * var(--f,1));opacity:.75;margin-top:2px}
 .dlg{position:relative;min-height:100%;cursor:pointer}
 .tag{position:absolute;top:-30px;left:-2px;padding:4px 16px;border-radius:8px 8px 0 0;font-family:var(--display);font-weight:600;font-size:16px;background:var(--night2);border:1px solid var(--gold-dim);border-bottom:none;display:flex;gap:8px;align-items:center}
 .tag i{width:8px;height:8px;border-radius:50%;background:var(--c,var(--gold))}
-.txt{margin:6px 0 0;font-size:17px;line-height:1.8;letter-spacing:.02em;white-space:pre-wrap}
+.txt{margin:6px 0 0;font-size:calc(18px * var(--f,1));line-height:1.8;letter-spacing:.02em;white-space:pre-wrap}
 .txt.nar{color:#d9d0f5;font-style:italic}
 .cur{position:absolute;right:2px;bottom:0;color:var(--gold);animation:bob 1s infinite}
 @keyframes bob{50%{transform:translateY(4px)}}
-.menu-h{display:flex;justify-content:space-between;align-items:center;gap:8px;margin:0 0 10px;font-family:var(--display);font-weight:600;font-size:16px;color:var(--gold)}
+.menu-h{display:flex;justify-content:space-between;align-items:center;gap:8px;margin:0 0 10px;font-family:var(--display);font-weight:600;font-size:calc(17px * var(--f,1));color:var(--gold)}
 .stack{display:flex;flex-direction:column;gap:10px;width:100%;max-width:320px}
 .choice{display:flex;gap:10px;align-items:center;text-align:left}
 .choice>span:last-child{flex:1;min-width:0}
-.choice small{display:block;font-size:12px;color:var(--mist);margin-top:2px}
+.choice small{display:block;font-size:calc(14px * var(--f,1));color:var(--mist);margin-top:2px}
 .face{flex:none;width:44px;height:44px;border-radius:50%;overflow:hidden;border:2px solid var(--c,var(--gold));background:#241d52;display:inline-block}
 .face img{width:100%;height:100%;object-fit:cover;object-position:50% 0}
 .face.q{display:grid;place-items:center;font-family:var(--display);color:var(--mist)}
 /* 答題 */
-.qhead{display:flex;justify-content:space-between;align-items:baseline;gap:8px;font-size:12px;color:var(--mist);margin-bottom:6px}
-.qhead b{font-family:var(--display);color:var(--gold);font-size:14px}
+.qhead{display:flex;justify-content:space-between;align-items:baseline;gap:8px;font-size:14px;color:var(--mist);margin-bottom:6px}
+.qhead b{font-family:var(--display);color:var(--gold);font-size:16px}
 .timer{height:4px;border-radius:2px;background:rgba(255,255,255,.12);overflow:hidden;margin-bottom:8px}
 .timer i{display:block;height:100%;background:var(--cyan);transform-origin:left}
-.qbox{font-size:17px;line-height:1.65;margin-bottom:10px;overflow-wrap:anywhere}
+.qbox{font-size:calc(18px * var(--f,1));line-height:1.65;margin-bottom:10px;overflow-wrap:anywhere}
 .qbox img,.opt img{max-width:100%;max-height:150px;border-radius:8px;display:block;margin:6px 0;background:#fff}
 .opts{display:grid;gap:8px}
 .opt{display:flex;gap:10px;align-items:center;text-align:left;min-height:48px;padding:8px 12px;border-radius:12px;border:1px solid rgba(255,255,255,.18);background:rgba(255,255,255,.05);overflow-wrap:anywhere}
-.opt .k{flex:none;width:26px;height:26px;border-radius:50%;display:grid;place-items:center;font-size:13px;font-weight:700;background:rgba(227,194,122,.18);color:var(--gold)}
+.opt .k{flex:none;width:26px;height:26px;border-radius:50%;display:grid;place-items:center;font-size:calc(15px * var(--f,1));font-weight:700;background:rgba(227,194,122,.18);color:var(--gold)}
 .opt>span:last-child{flex:1;min-width:0}
 .opt:hover:not(:disabled){border-color:var(--gold)}
 .opt.right{border-color:var(--ok);background:rgba(134,227,166,.16)}
@@ -111,12 +111,12 @@ button{font:inherit;color:inherit;cursor:pointer}
 .opt.wrong .k{background:var(--warn);color:#2a0f0a}
 .opt.gone{opacity:.25;text-decoration:line-through}
 .opt:disabled{cursor:default}
-.explain{margin-top:10px;padding:10px 12px;border-radius:10px;background:rgba(127,224,212,.08);border:1px solid rgba(127,224,212,.3);font-size:14px;line-height:1.6}
+.explain{margin-top:10px;padding:10px 12px;border-radius:10px;background:rgba(127,224,212,.08);border:1px solid rgba(127,224,212,.3);font-size:calc(16px * var(--f,1));line-height:1.6}
 .explain b{color:var(--cyan)}
-.verdict{font-family:var(--display);font-weight:900;font-size:18px}
+.verdict{font-family:var(--display);font-weight:900;font-size:calc(18px * var(--f,1))}
 .verdict.good{color:var(--ok)}.verdict.bad{color:var(--warn)}
 .helpers{display:flex;gap:6px;flex-wrap:wrap;margin:-2px 0 8px}
-.help{display:flex;gap:6px;align-items:center;padding:3px 10px 3px 3px;border-radius:99px;border:1px solid var(--c);background:rgba(255,255,255,.04);font-size:12px}
+.help{display:flex;gap:6px;align-items:center;padding:3px 10px 3px 3px;border-radius:99px;border:1px solid var(--c);background:rgba(255,255,255,.04);font-size:14px}
 .help .face{width:26px;height:26px;border-width:1px}
 .help:disabled{opacity:.3}
 .qfoot{display:flex;justify-content:flex-end;margin-top:10px}
@@ -127,13 +127,13 @@ button{font:inherit;color:inherit;cursor:pointer}
 .ov-in.solid{justify-content:flex-start;background:rgba(10,8,26,.9)}
 .ov .sprite{--h:66%;max-width:46%;z-index:2}
 .title{font-family:var(--display);font-weight:900;font-size:clamp(46px,15vw,72px);letter-spacing:.18em;margin:0;color:var(--gold);text-shadow:0 0 28px rgba(227,194,122,.45),0 3px 0 #5a4520;line-height:1.05;text-align:center}
-.sub{margin:0;font-size:12px;letter-spacing:.34em;color:var(--mist);text-align:center}
+.sub{margin:0;font-size:13px;letter-spacing:.34em;color:var(--mist);text-align:center}
 .crests{display:flex;flex-wrap:wrap;gap:6px 8px;justify-content:center}
-.crests span{font-size:12px;padding:3px 10px;border-radius:99px;border:1px solid var(--c);color:var(--c);background:rgba(10,8,26,.6)}
+.crests span{font-size:13px;padding:3px 10px;border-radius:99px;border:1px solid var(--c);color:var(--c);background:rgba(10,8,26,.6)}
 .yr{font-family:var(--display);color:var(--gold);font-size:24px;font-weight:900;margin:0;letter-spacing:.08em;text-align:center}
 .scroll{flex:1;min-height:0;overflow-y:auto;width:100%;display:flex;flex-direction:column;gap:12px}
-.note{font-size:13px;line-height:1.7;color:#d9d0f5;margin:0}
-.src{font-size:12px;color:var(--mist);text-align:center}
+.note{font-size:calc(15px * var(--f,1));line-height:1.7;color:#d9d0f5;margin:0}
+.src{font-size:14px;color:var(--mist);text-align:center}
 .src b{color:var(--cyan)}
 .subjs{display:flex;flex-wrap:wrap;gap:8px}
 .subjs .btn{min-height:38px}
@@ -142,30 +142,30 @@ button{font:inherit;color:inherit;cursor:pointer}
 .lesson{display:flex;gap:10px;align-items:center;padding:10px 12px;border-radius:10px;border:1px solid rgba(255,255,255,.14);background:rgba(255,255,255,.04);cursor:pointer}
 .lesson input{width:20px;height:20px;accent-color:#e3c27a}
 .lesson span{flex:1}
-.lesson em{font-style:normal;font-size:12px;color:var(--mist)}
+.lesson em{font-style:normal;font-size:calc(14px * var(--f,1));color:var(--mist)}
 .lesson .magchip{flex:none;min-width:118px}
 .lesson.on{border-color:var(--gold);background:rgba(227,194,122,.12)}
-.row2{display:flex;gap:8px;justify-content:space-between;align-items:center;font-size:13px;color:var(--mist)}
+.row2{display:flex;gap:8px;justify-content:space-between;align-items:center;font-size:calc(15px * var(--f,1));color:var(--mist)}
 .gpick{display:flex;gap:14px;width:100%;flex:1;min-height:0;justify-content:center}
 .gcard{flex:1;max-width:190px;border:1px solid var(--gold-dim);border-radius:14px;background:rgba(14,11,34,.7);padding:6px 6px 10px;display:flex;flex-direction:column;align-items:center;gap:4px;min-height:0}
 .gcard img{flex:1;min-height:0;width:100%;object-fit:contain;object-position:bottom}
 .gcard[data-g="f"] img{flex:0 1 auto;height:93%;margin-top:auto}
 .gcard.sel{border-color:var(--gold);background:rgba(227,194,122,.16);box-shadow:0 0 0 2px var(--gold)}
 .gcard b{font-family:var(--display)}
-.field{display:flex;flex-direction:column;gap:6px;width:100%;max-width:320px;font-size:13px;color:var(--mist)}
+.field{display:flex;flex-direction:column;gap:6px;width:100%;max-width:320px;font-size:15px;color:var(--mist)}
 .field input{min-height:44px;padding:8px 12px;border-radius:10px;border:1px solid var(--gold-dim);background:rgba(10,8,26,.75);color:var(--ivory);font:inherit;font-size:17px}
-.report{width:100%;border-collapse:collapse;font-size:14px}
-.report th{font-weight:500;font-size:12px;color:var(--mist);text-align:left;padding:4px 6px;border-bottom:1px solid var(--gold-dim)}
+.report{width:100%;border-collapse:collapse;font-size:calc(15px * var(--f,1))}
+.report th{font-weight:500;font-size:calc(14px * var(--f,1));color:var(--mist);text-align:left;padding:4px 6px;border-bottom:1px solid var(--gold-dim)}
 .report td{padding:7px 6px;border-bottom:1px solid rgba(255,255,255,.08);font-variant-numeric:tabular-nums}
-.grade{font-family:var(--display);font-weight:900;font-size:19px}
+.grade{font-family:var(--display);font-weight:900;font-size:calc(20px * var(--f,1))}
 .g-S{color:#ffe08a}.g-A{color:var(--cyan)}.g-B{color:var(--ivory)}.g-C{color:#c9b8ff}.g-D{color:var(--warn)}
-.endbox{width:100%;padding:12px;border-radius:12px;background:rgba(10,8,26,.7);border:1px solid var(--gold-dim);font-size:14px;line-height:1.7}
+.endbox{width:100%;padding:12px;border-radius:12px;background:rgba(10,8,26,.7);border:1px solid var(--gold-dim);font-size:calc(15px * var(--f,1));line-height:1.7}
 .ok{color:var(--gold)}.bad{color:var(--warn)}.good{color:var(--ok)}
 .end-t{font-family:var(--display);font-weight:900;font-size:32px;color:var(--gold);margin:0;text-align:center;letter-spacing:.1em}
 .fstats{display:grid;grid-template-columns:1fr 1fr;gap:2px 12px;margin:4px 0}
 .ach{display:grid;grid-template-columns:1fr 1fr;gap:8px}
-.ach div{padding:8px 10px;border-radius:10px;border:1px solid rgba(255,255,255,.12);font-size:12px;color:var(--mist);line-height:1.5}
-.ach div b{display:block;font-size:14px;color:#8c82b0;font-family:var(--display)}
+.ach div{padding:8px 10px;border-radius:10px;border:1px solid rgba(255,255,255,.12);font-size:calc(14px * var(--f,1));color:var(--mist);line-height:1.5}
+.ach div b{display:block;font-size:calc(16px * var(--f,1));color:#8c82b0;font-family:var(--display)}
 .ach div.got{border-color:var(--gold);background:rgba(227,194,122,.12)}
 .ach div.got b{color:var(--ivory)}
 .ach div.new{box-shadow:0 0 0 2px var(--cyan)}
@@ -174,7 +174,7 @@ button{font:inherit;color:inherit;cursor:pointer}
 .qbox .zwrap img{cursor:zoom-in}
 .lightbox{position:absolute;inset:0;z-index:60;background:rgba(5,3,14,.92);display:flex;flex-direction:column;align-items:center;justify-content:center;gap:12px;padding:20px;cursor:zoom-out}
 .lightbox img{width:min(100%,960px);height:auto;max-height:85%;object-fit:contain;border-radius:10px;background:#fff}
-.lightbox span{font-size:13px;color:var(--mist)}
+.lightbox span{font-size:16px;color:var(--mist)}
 .seg{display:flex;flex-wrap:wrap;gap:8px}
 .seg .btn{min-height:38px;flex:1}
 .seg .btn.on{background:rgba(227,194,122,.2);border-color:var(--gold);color:var(--gold)}
@@ -187,26 +187,30 @@ button{font:inherit;color:inherit;cursor:pointer}
 .land #panel{position:absolute;left:50%;transform:translateX(-50%);bottom:14px;width:min(920px,calc(100% - 48px));height:auto;min-height:0;max-height:32%;border:1px solid var(--gold-dim);border-radius:14px;background:rgba(18,14,44,.78);-webkit-backdrop-filter:blur(8px);backdrop-filter:blur(8px);padding:10px 20px 12px}
 .land #panel .stack{display:grid;grid-template-columns:1fr 1fr;gap:8px}
 .land #panel .menu-h{margin-bottom:6px}
+#app:not(.land) #panel .tag{position:static;display:inline-flex;border-radius:8px;border-bottom:1px solid var(--gold-dim)}
 .land .tag{position:static;display:inline-flex;border-radius:8px;border-bottom:1px solid var(--gold-dim);margin-bottom:2px}
 .land .dlg{min-height:0}
-.land .txt{font-size:18px;line-height:1.6;margin-top:2px}
+.land .txt{font-size:calc(19px * var(--f,1));line-height:1.6;margin-top:2px}
 .land .cur{bottom:-2px}
 #app.land.quiz #panel{left:50%;right:auto;top:calc(50% + 20px);bottom:auto;transform:translate(-50%,-50%);width:min(780px,54%);max-height:calc(100% - 90px);min-height:0;height:auto;padding:18px 24px;background:rgba(16,12,40,.62);-webkit-backdrop-filter:blur(12px) saturate(1.2);backdrop-filter:blur(12px) saturate(1.2);border:1px solid rgba(227,194,122,.5);box-shadow:0 10px 50px rgba(0,0,0,.45)}
 .land.quiz .sprite{--h:86%;max-width:22%}
 .land.quiz #spL,.land.quiz #spL.c{left:12%}
 .land.quiz #spR{left:88%}
 .land.quiz #toasts{left:0;right:auto;width:23%}
-.land.quiz .qbox{font-size:21px}
-.land.quiz .opt{font-size:18px;min-height:56px}
+.land.quiz .qbox{font-size:calc(22px * var(--f,1))}
+.land.quiz .opt{font-size:calc(19px * var(--f,1));min-height:56px}
 .land.quiz .opt,.land.quiz .explain,.land.quiz .help{background:rgba(255,255,255,.07)}
 .land .opts{grid-template-columns:1fr 1fr}
 .land .ov-in.solid{padding-inline:max(24px,calc(50% - 470px))}
 .land .ov .sprite{--h:80%;max-width:30%}
-.land .ov.titlescr .bg.blur{display:block}
-.land .ov.titlescr .bg.cover{background-size:contain;background-position:8% center!important}
-.land .ov.titlescr .ov-in{align-items:flex-end;justify-content:center;padding-right:7%;background:linear-gradient(90deg,transparent 35%,rgba(10,8,26,.75) 60%)}
+.land .ov.titlescr .bg.blur{display:block;inset:-40px;filter:blur(34px) brightness(.5) saturate(1.25);transform:none;background-size:cover}
+.land .ov.titlescr .bg.cover{left:max(2%,calc(30% - 34vh));right:auto;width:auto;height:100%;aspect-ratio:2/3;background-size:cover;background-position:center!important;
+  -webkit-mask-image:linear-gradient(90deg,transparent 0,#000 14%,#000 86%,transparent 100%);mask-image:linear-gradient(90deg,transparent 0,#000 14%,#000 86%,transparent 100%)}
 .ov.titlescr .ov-in{background:linear-gradient(180deg,transparent 55%,rgba(10,8,26,.7) 72%,rgba(10,8,26,.92))}
-.land .ov.titlescr .ov-in>*{width:min(420px,40%);max-width:none}
+.land .ov.titlescr .ov-in{align-items:center;justify-content:center;padding:40px 6% 40px 56%;gap:16px;background:linear-gradient(90deg,transparent 42%,rgba(10,8,26,.55) 58%,rgba(10,8,26,.7))}
+.land .ov.titlescr .ov-in>div:first-child{display:none}
+.land .ov.titlescr .ov-in>*{width:100%;max-width:460px}
+.land .ov.titlescr .title{font-size:76px}
 .land .ov.titlescr .tspr{display:none}
 .land .ov.ending{flex-direction:row}
 .land .ov.ending .endpanel{width:min(560px,48%);max-height:none;border-top:none;border-left:1px solid var(--gold-dim);background:rgba(10,8,26,.9)}
@@ -222,8 +226,63 @@ button{font:inherit;color:inherit;cursor:pointer}
 .endcg{overflow:hidden}
 .cgtiles{display:grid;grid-template-columns:repeat(4,1fr);gap:6px}
 .land .cgtiles{grid-template-columns:repeat(7,1fr)}
-.cgt{aspect-ratio:3/4;border-radius:8px;border:1px solid rgba(255,255,255,.16);background:#1d1744 center/cover;display:flex;align-items:flex-end;padding:4px 5px;font-size:11px;text-align:left;line-height:1.3;text-shadow:0 1px 3px #000;min-height:0}
+.cgt{aspect-ratio:3/4;border-radius:8px;border:1px solid rgba(255,255,255,.16);background:#1d1744 center/cover;display:flex;align-items:flex-end;padding:4px 5px;font-size:13px;text-align:left;line-height:1.3;text-shadow:0 1px 3px #000;min-height:0}
 .cgt.lock{background-image:none!important;color:#6d6491;justify-content:center;align-items:center;cursor:default}
+/* ---- 文字自動放大（--f 由 fitText 設定）---- */
+.opt{font-size:calc(17px * var(--f,1))}
+.opt .k{width:calc(27px * var(--f,1));height:calc(27px * var(--f,1))}
+.opts.imgs{grid-template-columns:1fr 1fr}
+.qbox img{max-height:calc(150px * var(--im,1))}.opt img{max-height:calc(120px * var(--im,1))}
+#app.quiz.tall:not(.land) #panel{height:80%}
+#app.land.quiz #panel{width:min(900px,54%);padding:14px 22px}
+#app.land.quiz.tall #panel{width:min(1100px,66%);top:calc(50% + 4px);max-height:calc(100% - 24px);background:rgba(16,12,40,.8)}
+.land.quiz.one .opts{grid-template-columns:1fr}
+.land .qbox{line-height:1.45}.land .opts{gap:8px}
+.land.quiz .opt{min-height:0}
+#panel.ans .helpers{display:none}
+#panel.ans .qfoot{margin-top:8px}
+.meas .qbox,.meas .opt{overflow-wrap:normal}
+.land #panel.pick{max-height:62%}
+.lesson,.subjs .btn,.seg .btn{font-size:calc(16px * var(--f,1))}
+.pg{display:none;flex-direction:column;gap:10px}.pg.on{display:flex}
+.tabs{display:flex;gap:6px;width:100%;flex:none}
+.tabs .btn{flex:1;min-height:42px;padding:6px 4px;font-size:16px;color:var(--mist)}
+.tabs .btn.on{background:rgba(227,194,122,.2);border-color:var(--gold);color:var(--gold);font-weight:700}
+.land .lessons{display:grid;grid-template-columns:1fr 1fr;gap:8px}
+.land .ach{grid-template-columns:repeat(3,1fr)}
+.land .ov.ending .ach{grid-template-columns:1fr 1fr}
+.land .ov-in.solid .stack{flex-direction:row;max-width:none}.land .ov-in.solid .stack .btn{flex:1}
+.ov .endpanel{height:62%;max-height:none}.land .ov.ending .endpanel{height:auto}
+.dlg{display:flow-root}
+#app:not(.land):not(.quiz) #panel.pick{height:auto;min-height:228px;max-height:62%}
+.lesson{padding:7px 12px}.lesson .magchip{min-height:32px}
+.ov-in.solid .stack{flex-direction:row;max-width:none}.ov-in.solid .stack .btn{flex:1}.ov-in.solid .stack .btn.primary{flex:2}
+.quiz.hideopt .ans .opt:not(.right):not(.wrong){display:none}
+.land .explain{font-size:calc(18px * var(--f,1))}
+.ov.ending.more .endpanel{height:90%}.land .ov.ending.more .endpanel{height:auto}
+.land .ov.ending .endpanel{width:min(720px,58%)}.land .ov.ending .ach{grid-template-columns:repeat(3,1fr)}
+.big .tabs .btn{font-size:20px;min-height:46px}
+.big .ov .stack .btn{font-size:20px}
+.big .chip{font-size:16px;padding:3px 12px}.big .hud-l{font-size:17px}.big .hud-l b{font-size:21px}
+.big .qhead{font-size:17px}.big .qhead b{font-size:19px}.big .bossbar{font-size:17px}.big .bossbar b{font-size:20px}.big .hrt{width:26px;height:26px}.big .help{font-size:16px}
+.big .toast{font-size:18px}.big .sub{font-size:15px}.big .yr{font-size:30px}.big .src,.big .field{font-size:18px}.big .crests span{font-size:15px}.big #selSum{font-size:18px}
+#panel.pick .stack .btn{font-size:calc(17px * var(--f,1))}
+.opt{position:relative}.opt .zwrap{position:static}.opt .zbtn{right:6px;top:6px}
+/* ---- 主次分明：背景柔焦＋薄霧＋人物背光；換場景先清楚約 1 秒 ---- */
+#bgA,#bgB{filter:blur(2px) saturate(.74) brightness(.84);transform:scale(1.05);transition:opacity .7s,filter .9s}
+.land #bgA,.land #bgB{filter:blur(4px) saturate(.72) brightness(.82)}
+#app.quiz #bgA,#app.quiz #bgB{filter:blur(4px) saturate(.65) brightness(.62)}
+#app.land.quiz #bgA,#app.land.quiz #bgB{filter:blur(7px) saturate(.65) brightness(.62)}
+#app:not(.quiz) #stage.fresh .bg{filter:saturate(.9) brightness(.95)}
+#stage::before{content:"";position:absolute;inset:0;z-index:1;pointer-events:none;transition:opacity .9s;background:radial-gradient(ellipse 60% 55% at 50% 45%,rgba(214,206,255,.34),rgba(150,150,215,.16) 60%,rgba(60,55,120,.2))}
+#app:not(.quiz) #stage.fresh::before{opacity:.25}
+#stage .sprite.dim{filter:brightness(.76) saturate(.85) drop-shadow(0 8px 12px rgba(0,0,0,.4))}
+/* 對話、選擇：半身。直式作答：半身；橫式作答：全身 */
+#app:not(.quiz) #stage .sprite:not(.float){--h:132%;max-width:none;bottom:-46%}
+#app.land:not(.quiz) #stage .sprite:not(.float){--h:150%;bottom:-62%}
+#app.quiz:not(.land) #stage .sprite:not(.float){--h:172%;max-width:none;bottom:-84%}
+#app:not(.land) #spL:not(.c){left:24%}#app:not(.land) #spR{left:76%}
+#app:not(.quiz) #stage .sprite:not(.dim){z-index:3}
 .load{position:absolute;inset:0;z-index:50;display:grid;place-items:center;background:var(--night);font-family:var(--display);color:var(--gold);letter-spacing:.3em}
 </style>
 </head>
@@ -619,6 +678,7 @@ addEventListener('keydown', () => Snd.unlock(), true);
 let bgCur = null, bgFlip = false;
 function setBg(k) {
   if (k === bgCur) return; bgCur = k;
+  stage.classList.add('fresh'); clearTimeout(setBg.t); setBg.t = setTimeout(() => stage.classList.remove('fresh'), 1100);
   const on = bgFlip ? bgA : bgB, off = bgFlip ? bgB : bgA; bgFlip = !bgFlip;
   on.style.backgroundImage = `url(${bgu(k)})`; on.classList.add('on'); off.classList.remove('on');
 }
@@ -679,16 +739,41 @@ function line(n, cont) {
   const text = fmt(n.t);
   panel.innerHTML = `<div class="dlg" tabindex="0" aria-label="點一下看下一句">${name ? `<div class="tag" style="--c:${c}"><i></i>${name}</div>` : ''}<p class="txt${name ? '' : ' nar'}"></p><span class="cur" hidden>▼</span></div>`;
   const p = $('.txt', panel), cur = $('.cur', panel);
+  panel.className = ''; p.textContent = text; fitPanel(.75, 1.1); p.textContent = '';
   let i = 0, done = false, timer = null;
   const finish = () => { clearInterval(timer); p.textContent = text; done = true; cur.hidden = false; };
   if (RM) finish(); else timer = setInterval(() => { i++; p.textContent = text.slice(0, i); if (i >= text.length) finish(); }, 24);
   adv = () => { if (!done) finish(); else { adv = null; cont(); } };
 }
+/* 找出 box 內不必捲動的最大字級；extra() 可加上其他條件。回傳 [倍率, 是否放得下] */
+function fitText(box, min, max, extra) {
+  const ok = f => { box.style.setProperty('--f', f); return box.scrollHeight <= box.clientHeight + 1 && box.scrollWidth <= box.clientWidth + 1 && (!extra || extra()); };
+  if (ok(max)) return [max, true];
+  let lo = min, hi = max; if (!ok(min)) return [min, false];
+  for (let i = 0; i < 6; i++) { const m = (lo + hi) / 2; ok(m) ? lo = m : hi = m; }
+  box.style.setProperty('--f', lo); return [lo, true];
+}
+let REFIT = null;   // 目前下方面板的重新量測函式（旋轉螢幕、圖片載入後使用）
+const fitPanel = (min, max) => { REFIT = () => fitText(panel, min, max); REFIT(); };
+/* 把 .scroll 裡的 .pg 做成分頁，每頁各自放大到剛好放得下 */
+function pages(box, at = 0, onTab) {
+  const pg = [...box.querySelectorAll('.pg')], prev = box.previousElementSibling;
+  if (prev && prev.classList.contains('tabs')) prev.remove();
+  const bar = document.createElement('div'); bar.className = 'tabs';
+  bar.innerHTML = pg.map((p, i) => `<button class="btn" data-p="${i}">${p.dataset.n}</button>`).join('');
+  box.before(bar);
+  box._fit = () => fitText(box, .85, 1.5);
+  const show = i => { pg.forEach((p, j) => p.classList.toggle('on', j === i)); [...bar.children].forEach((b, j) => { b.classList.toggle('on', j === i); b.setAttribute('aria-pressed', j === i); }); box._fit(); };
+  bar.onclick = e => { const b = e.target.closest('[data-p]'); if (b) { box.scrollTop = 0; onTab && onTab(+b.dataset.p); show(+b.dataset.p); } };
+  show(Math.min(at, pg.length - 1));
+}
+const shortList = a => a.length > 3 ? `${a.slice(0, 2).join('、')} 等 ${a.length} 個單元` : a.join('、');
 function choices(list, cb, title) {
   speak(null); adv = null;
   panel.innerHTML = `<div class="menu-h">${title || '你會怎麼回應？'}</div><div class="stack" style="max-width:none">${list.map((c, i) =>
     `<button class="btn${c.face || c.sub ? ' choice' : ''}" data-i="${i}" ${c.disabled ? 'disabled' : ''}>${c.face || ''}<span>${fmt(c.label)}${c.sub ? `<small>${c.sub}</small>` : ''}</span></button>`).join('')}</div>`;
   panel.querySelectorAll('[data-i]').forEach(b => b.onclick = () => cb(+b.dataset.i));
+  panel.className = 'pick'; panel.scrollTop = 0; fitPanel(.8, app.classList.contains('big') ? 1.4 : 1.2);
   const f = panel.querySelector('[data-i]:not([disabled])'); f && f.focus({ preventScroll: true });
 }
 function lightbox(src) {
@@ -730,7 +815,23 @@ function quiz(opts) {
     cur = drawQ(skip, opts.subset); flags = {}; if (skip === undefined) n++;
     render();
   };
-  const finish = () => { clearInterval(tId); app.classList.remove('quiz'); Snd.mode('calm'); opts.done(stat); };
+  const refit = () => {
+    const land = app.classList.contains('land'), ans = panel.classList.contains('ans');
+    const wide = () => [...panel.querySelectorAll('.opt>span:last-child,.qbox>div')].every(x => x.scrollWidth <= x.clientWidth + 1);
+    const set = c => { app.classList.toggle('tall', !!c.tall); app.classList.toggle('one', !!c.one); app.classList.toggle('hideopt', !!c.hide); panel.style.setProperty('--im', c.im || 1); };
+    const cfgs = land ? [{}, { one: 1 }, { tall: 1 }, { tall: 1, one: 1 }, { tall: 1, im: .6 }, { tall: 1, im: .4 }] : [{}, { tall: 1 }, { tall: 1, im: .6 }, { tall: 1, im: .4 }];
+    if (ans) cfgs.push({ tall: 1, hide: 1 }, { tall: 1, hide: 1, im: .5 });   // 空間真的不夠才收起無關的選項
+    panel.classList.add('meas'); let best = null;
+    for (const c of cfgs) {
+      set(c); const [f, ok] = fitText(panel, .7, land ? 1.6 : 1.45, wide), v = ok ? f : -(panel.scrollHeight - panel.clientHeight) / 1000;
+      if (!best || v > best.v + (best.v > 0 ? .04 : 0)) best = { v, f, c };
+      if (v >= 1.2 || (c.im && best.v >= .95)) break;
+    }
+    set(best.c); panel.style.setProperty('--f', best.f); panel.classList.remove('meas');
+    if (ans) { const b = $('#qNext', panel); b && b.scrollIntoView({ block: 'nearest' }); }
+  };
+  const watch = () => { REFIT = refit; refit(); const cq = cur; panel.querySelectorAll('img').forEach(im => { if (!im.complete) im.addEventListener('load', () => cq === cur && REFIT === refit && refit()); }); };
+  const finish = () => { clearInterval(tId); REFIT = null; app.classList.remove('quiz', 'tall', 'one', 'hideopt'); Snd.mode('calm'); opts.done(stat); };
   const record = ok => {
     stat.t++; if (ok) stat.c++; save();
     const L = cur.lesson; [S.yl, S.tl].forEach(m => { m[L] = m[L] || { c: 0, t: 0 }; m[L].t++; if (ok) m[L].c++; });
@@ -749,9 +850,9 @@ function quiz(opts) {
     panel.innerHTML = `${opts.top ? `<div class="bstat">${opts.top()}</div>` : ''}<div class="qhead"><b>${opts.label}</b><span>${opts.total ? `第 ${n} / ${opts.total} 題` : `第 ${stat.t + 1} 題`}・${esc(cur.lesson)}</span></div>
       ${opts.timer ? '<div class="timer"><i></i></div>' : ''}${helpBar()}
       <div class="qbox">${q.q ? `<div>${esc(mtxt(q.q))}</div>` : ''}${q.img ? `<span class="zwrap">${imgHTML(q.img)}<span class="zbtn" role="button" aria-label="放大圖片">⤢</span></span>` : ''}</div>
-      <div class="opts">${cur.ord.map((k, i) => `<button class="opt" data-k="${i}"><span class="k">${'ABCD'[i]}</span><span>${q.options[k] !== '' && q.options[k] != null ? esc(mtxt(q.options[k])) : ''}${q.optImgs && q.optImgs[k] ? `<span class="zwrap">${imgHTML(q.optImgs[k])}<span class="zbtn" role="button" aria-label="放大圖片">⤢</span></span>` : ''}</span></button>`).join('')}</div>
+      <div class="opts${q.optImgs && q.optImgs.some(Boolean) ? ' imgs' : ''}">${cur.ord.map((k, i) => `<button class="opt" data-k="${i}"><span class="k">${'ABCD'[i]}</span><span>${q.options[k] !== '' && q.options[k] != null ? esc(mtxt(q.options[k])) : ''}${q.optImgs && q.optImgs[k] ? `<span class="zwrap">${imgHTML(q.optImgs[k])}<span class="zbtn" role="button" aria-label="放大圖片">⤢</span></span>` : ''}</span></button>`).join('')}</div>
       <div id="fb"></div>`;
-    typeset(panel); panel.scrollTop = 0;
+    panel.className = ''; typeset(panel); panel.scrollTop = 0;
     panel.querySelectorAll('.opt').forEach(b => b.onclick = () => answer(+b.dataset.k));
     panel.querySelectorAll('[data-h]').forEach(b => b.onclick = () => useHelp(b.dataset.h, b));
     panel.querySelectorAll('.zwrap').forEach(z => {
@@ -759,6 +860,7 @@ function quiz(opts) {
       z.querySelector('.zbtn').onclick = open;
       if (z.closest('.qbox')) z.querySelector('img') && (z.querySelector('img').onclick = open);
     });
+    watch();
     if (opts.timer) startTimer();
     const f = panel.querySelector('.opt'); f && f.focus({ preventScroll: true });
   }
@@ -801,11 +903,10 @@ function quiz(opts) {
     const fb = $('#fb', panel);
     const msg = ok ? (res.msg || '答對了！') : (k === -1 ? '時間到！' : (res.msg || '答錯了'));
     fb.innerHTML = `<div class="explain"><span class="verdict ${ok ? 'good' : 'bad'}">${msg}</span>${ex ? `<div><b>解析</b>　${esc(mtxt(ex))}</div>` : ''}</div><div class="qfoot"><button class="btn primary sm" id="qNext">${res.end ? '繼續' : '下一題'}</button></div>`;
-    typeset(fb);
+    typeset(fb); panel.classList.add('ans'); refit();
     const go = () => { if (res.end) finish(); else next(); };
     $('#qNext', panel).onclick = go;
     $('#qNext', panel).focus({ preventScroll: true });
-    fb.scrollIntoView({ block: 'nearest' });
   }
   next();
 }
@@ -853,27 +954,28 @@ function showSelect(done, notice) {
       <div class="stack" style="max-width:none"><button class="btn primary" id="selGo"></button><button class="btn" id="selBack">返回</button></div></div>`);
   const body = $('#selBody', o), go = $('#selGo', o), sum = $('#selSum', o);
   const qn = k => { const [sn, ln] = k.split(SEP); return lessonQs(subs.find(x => x.name === sn).lessons.find(l => l.name === ln)).length; };
+  let tab = 0;
   const draw = () => {
     if (!subs.length) { body.innerHTML = '<p class="note">題庫裡還沒有可用的選擇題。請先到整合網站的「題庫」頁新增題目。</p>'; go.disabled = true; go.textContent = '沒有可用題目'; return; }
     const s = subs[si], ls = s.lessons.filter(l => lessonQs(l).length), key = l => s.name + SEP + l.name;
     const cnt = sn => [...chosen].filter(k => k.split(SEP)[0] === sn).length;
     const total = [...chosen].reduce((a, k) => a + qn(k), 0);
-    body.innerHTML = `<div class="menu-h" style="margin:0">科目<small style="font-family:var(--body);font-size:12px;color:var(--mist)">不同科目的課別可以一起勾選</small></div>
+    body.innerHTML = `<div class="pg" data-n="1 選單元"><div class="menu-h" style="margin:0">科目<small style="font-family:var(--body);font-size:14px;font-weight:400;color:var(--mist)">不同科目的課別可以一起勾選</small></div>
       <div class="subjs">${subs.map((x, i) => `<button class="btn${i === si ? ' on' : ''}" data-s="${i}" aria-pressed="${i === si}">${esc(x.name)}${cnt(x.name) ? `（${cnt(x.name)}）` : ''}</button>`).join('')}</div>
       <div class="row2"><span class="menu-h" style="margin:0">${esc(s.name)}的課別</span><span><button class="btn sm" id="selAll">全選</button> <button class="btn sm" id="selNone">清除</button></span></div>
       <div class="lessons">${ls.map(l => `<label class="lesson${chosen.has(key(l)) ? ' on' : ''}"><input type="checkbox" data-l="${esc(l.name)}" ${chosen.has(key(l)) ? 'checked' : ''}><span>${esc(l.name)}</span><em>${lessonQs(l).length} 題</em></label>`).join('')}</div>
-      <p class="note">勾選的課別會混在一起隨機出題。每一題都出過之後，才會重新洗牌再出。一輪遊戲大約會用到 80～100 題。</p>
-      ${(() => { const us = unitsOf({ items: [...chosen].map(k => { const [subject, lesson] = k.split(SEP); return { subject, lesson }; }), map: magMap }); us.forEach(u => magMap[u.key] = u.mag);
-        if (!us.length) return '';
+      <p class="note">勾選的課別會混在一起出題，全部出過一輪才會重複。玩一輪約用 80～100 題。</p></div>
+      <div class="pg" data-n="2 對應學科">      ${(() => { const us = unitsOf({ items: [...chosen].map(k => { const [subject, lesson] = k.split(SEP); return { subject, lesson }; }), map: magMap }); us.forEach(u => magMap[u.key] = u.mag);
+        if (!us.length) return '<p class="note">請先到「1 選單元」勾選至少一個課別。</p>';
         return `<div class="row2" style="margin-top:6px"><span class="menu-h" style="margin:0">單元對應的魔法學科</span><button class="btn sm" id="mapAuto">自動分配</button></div>
-        <p class="note">點一下右邊的學科可以更換。課堂和學院試煉會從對應的單元出題，你答對越多，那門學科就越強，結局也會不一樣。</p>
+        <p class="note">點右邊可以換學科。答對越多，那門學科越強，結局也會不同。</p>
         <div class="lessons">${us.map(u => `<div class="lesson"><span>${esc(u.label)}</span><button class="btn sm magchip" data-m="${esc(u.key)}" style="--c:${MAGC[u.mag]};border-color:var(--c);color:var(--c)">${MAG[u.mag].name}</button></div>`).join('')}</div>
         ${MK.filter(k => !us.some(u => u.mag === k)).length ? `<p class="note">${MK.filter(k => !us.some(u => u.mag === k)).map(k => MAG[k].short).join('、')}沒有分配單元，會從全部單元出題。</p>` : ''}`; })()}
-      <div class="menu-h" style="margin:6px 0 0">遊戲設定</div>
+      </div><div class="pg" data-n="3 遊戲設定">
       <div class="row2"><span>限時作答</span></div>
       <div class="seg">${[[0, '不限時'], [30, '每題 30 秒'], [20, '每題 20 秒']].map(([v, t]) => `<button class="btn${cfg.timer === v ? ' on' : ''}" data-t="${v}" aria-pressed="${cfg.timer === v}">${t}</button>`).join('')}</div>
       <div class="row2"><span>選項數量</span></div>
-      <div class="seg">${[[false, '照題目原本的選項'], [true, '二選一（較簡單）']].map(([v, t]) => `<button class="btn${cfg.two === v ? ' on' : ''}" data-two="${v ? 1 : 0}" aria-pressed="${cfg.two === v}">${t}</button>`).join('')}</div>`;
+      <div class="seg">${[[false, '照題目原本的選項'], [true, '二選一（較簡單）']].map(([v, t]) => `<button class="btn${cfg.two === v ? ' on' : ''}" data-two="${v ? 1 : 0}" aria-pressed="${cfg.two === v}">${t}</button>`).join('')}</div></div>`;
     body.querySelectorAll('[data-t]').forEach(b => b.onclick = () => { cfg.timer = +b.dataset.t; draw(); });
     body.querySelectorAll('[data-m]').forEach(b => b.onclick = () => { const k = b.dataset.m; magMap[k] = MK[(MK.indexOf(magMap[k]) + 1) % 4]; draw(); });
     const ma = $('#mapAuto', body); if (ma) ma.onclick = () => { for (const k in magMap) delete magMap[k]; draw(); };
@@ -881,6 +983,7 @@ function showSelect(done, notice) {
     const per = subs.filter(x => cnt(x.name)).map(x => `${esc(x.name)} ${cnt(x.name)} 課`);
     sum.textContent = per.length ? `已選：${per.join('、')}` : '';
     go.disabled = !total; go.textContent = total ? `用這 ${total} 題開始` : '請至少勾選一個課別';
+    pages(body, tab, i => { tab = i; });
     body.querySelectorAll('[data-s]').forEach(b => b.onclick = () => { si = +b.dataset.s; draw(); });
     body.querySelectorAll('[data-l]').forEach(cb => cb.onchange = () => { const k = s.name + SEP + cb.dataset.l; cb.checked ? chosen.add(k) : chosen.delete(k); draw(); });
     $('#selAll', body).onclick = () => { ls.forEach(l => chosen.add(key(l))); draw(); };
@@ -928,16 +1031,16 @@ function run() {
   if (st === 'open') return runScene(Y.open, { bg: Y.bg, L }, nextStep);
   if (st === 'major') {
     runScene([['dean', S.year === 1 ? '第一年，你想主修哪一門？主修科目的課堂試煉，收穫會多一半。' : `${YN[S.year - 1]}，你想主修哪一門？`]], { bg: 'astralis', L }, () =>
-      choices(MK.map(k => ({ label: `${MAG[k].name}（${S.stats[k]}）`, sub: magUnits(k).length ? `範圍：${magUnits(k).map(u => u.label).join('、')}` : MAG[k].d })), i => { S.major = MK[i]; toast(`本學年主修：${MAG[MK[i]].name}`); nextStep(); }, '選擇本學年的主修'));
+      choices(MK.map(k => ({ label: `${MAG[k].name}（${S.stats[k]}）`, sub: magUnits(k).length ? `範圍：${esc(shortList(magUnits(k).map(u => u.label)))}` : MAG[k].d })), i => { S.major = MK[i]; toast(`本學年主修：${MAG[MK[i]].name}`); nextStep(); }, '選擇本學年的主修'));
     return;
   }
   if (st === 'lesson1' || st === 'lesson2') {
     const k = st === 'lesson1' ? S.major : (Y.mag || S.major), mul = k === S.major ? 1.5 : 1;
     S.unlocked[k] = 1;
     const us = magUnits(k).map(u => u.label);
-    return runScene([[null, `${MAG[k].name}的課堂上，老師在黑板上寫下今天的試煉題。${us.length ? `範圍是「${us.join('、')}」。` : ''}每答對一題，你的${MAG[k].short}魔力就會增加。`]],
+    return runScene([[null, `${MAG[k].name}的課堂上，老師在黑板上寫下今天的試煉題。${us.length ? `範圍是「${shortList(us)}」。` : ''}每答對一題，你的${MAG[k].short}魔力就會增加。`]],
       { bg: 'classroom', L: outfit(k) }, () => quiz({
-        label: `課堂試煉・${MAG[k].name}`, total: LESSON_Q, subset: MAGIDX[k],
+        label: `課堂試煉・${MAG[k].short}`, total: LESSON_Q, subset: MAGIDX[k],
         onAnswer: ok => { if (ok) addStat(k, 4 * mul); hud(); return { msg: ok ? `答對了！${MAG[k].short} +${Math.round(4 * mul)}` : '答錯了' }; },
         done: r => runScene([[null, `課堂試煉結束：答對 ${r.c} / ${r.t} 題。`]], { bg: 'classroom', L: outfit(k) }, nextStep),
       }));
@@ -1048,7 +1151,7 @@ function showReport() {
   setBg('classroom'); setSprites(outfit(best), null);
   const o = ov(`<div class="bg" style="background-image:url(${bgu('classroom')})"></div>
     <div class="ov-in solid"><p class="sub">ACADEMIC REPORT</p><h2 class="yr">${YN[y - 1]} 學年成績單</h2>
-      <div class="scroll">
+      <div class="scroll"><div class="pg" data-n="單元成績">
         <table class="report"><thead><tr><th>課別</th><th>答對</th><th>正確率</th><th>評等</th></tr></thead><tbody>
           ${ls.map(l => `<tr><td>${esc(l)}</td><td>${S.yl[l].c}/${S.yl[l].t}</td><td>${pct(S.yl[l])}%</td><td><span class="grade g-${gradeOf(pct(S.yl[l]))}">${gradeOf(pct(S.yl[l]))}</span></td></tr>`).join('')}
           <tr><td><b>全部</b></td><td>${all.c}/${all.t}</td><td>${pct(all)}%</td><td><span class="grade g-${gradeOf(pct(all))}">${gradeOf(pct(all))}</span></td></tr>
@@ -1058,13 +1161,15 @@ function showReport() {
           <b>學院試煉</b>　「${YEARS[y - 1].title}」${won ? '<span class="good">勝利</span>' : '<span class="bad">落敗</span>'}<br>
           <b>最高連對</b>　${S.bestStreak} 題
         </div>
+        </div><div class="pg" data-n="魔法學科">
         <table class="report"><thead><tr><th>魔法學科（對應單元）</th><th>能力值</th><th>正確率</th><th>評等</th></tr></thead><tbody>
           ${MK.map(k => { const us = magUnits(k), acc = us.reduce((a, u) => { const o = S.yl[u.label]; return o ? { c: a.c + o.c, t: a.t + o.t } : a; }, { c: 0, t: 0 });
-            return `<tr><td>${MAG[k].name}${k === S.major ? ' <small class="ok">主修</small>' : ''}<br><small style="color:var(--mist)">${us.length ? us.map(u => esc(u.label)).join('、') : '全部單元'}</small></td><td>${S.stats[k]} <small class="good">${S.yGain[k] ? '+' + S.yGain[k] : ''}</small></td><td>${acc.t ? pct(acc) + '%' : '—'}</td><td><span class="grade g-${gradeOf(acc.t ? pct(acc) : mScore(k))}">${gradeOf(acc.t ? pct(acc) : mScore(k))}</span></td></tr>`; }).join('')}
+            return `<tr><td>${MAG[k].name}${k === S.major ? ' <small class="ok">主修</small>' : ''}<br><small style="color:var(--mist)">${us.length ? esc(shortList(us.map(u => u.label))) : '全部單元'}</small></td><td>${S.stats[k]} <small class="good">${S.yGain[k] ? '+' + S.yGain[k] : ''}</small></td><td>${acc.t ? pct(acc) + '%' : '—'}</td><td><span class="grade g-${gradeOf(acc.t ? pct(acc) : mScore(k))}">${gradeOf(acc.t ? pct(acc) : mScore(k))}</span></td></tr>`; }).join('')}
         </tbody></table>
-        <div class="endbox"><b>導師評語</b><br>${COMMENT[best]}${pct(all) < 60 ? '不過答題的正確率還不夠穩，回去多複習「' + esc(weak || '') + '」吧。' : pct(all) >= 90 ? '答題幾乎無懈可擊，繼續保持！' : ''}</div>
+        <div class="endbox"><b>導師評語</b><br>${COMMENT[best]}${pct(all) < 60 ? '不過答題的正確率還不夠穩，回去多複習「' + esc(weak || '') + '」吧。' : pct(all) >= 90 ? '答題幾乎無懈可擊，繼續保持！' : ''}</div></div>
       </div>
       <button class="btn primary" id="yNext" style="width:100%">${y >= 5 ? '迎接畢業典禮' : `升上${YN[y]}`}</button></div>`);
+  pages($('.scroll', o));
   $('#yNext', o).onclick = () => { o.remove(); nextStep(); };
 }
 
@@ -1117,31 +1222,33 @@ function showEnding(id, partner) {
   const ck = `ecg_${id}_${S.g}`; unlockCG(ck);
   const o = ov(`<div class="endcg"><div class="cgb" style="background-image:url(${IMG[ck]})"></div><img class="cgi" src="${IMG[ck]}" alt="結局插圖：${end.t}"></div>
     <div class="endpanel"><p class="sub">GRADUATION · ENDING ${Object.keys(seen).length}/${Object.keys(ENDINGS).length}${newEnd ? '・新結局' : ''}</p><h2 class="end-t">${end.t}</h2>
-      <div class="scroll">
+      <div class="scroll"><div class="pg" data-n="畢業紀錄">
         <p class="note" style="text-align:center">${end.d}</p>
         <div class="endbox">${esc(S.name)} 的畢業紀錄<div class="fstats">${MK.map(k => `<span>${MAG[k].name} <b class="ok">${S.stats[k]}</b></span>`).join('')}</div>
           五年答題：${T.c} / ${T.t}（正確率 <b class="ok">${pct(T)}%</b>）<br>學院試煉 ${S.wins.length} / 5 勝・最高連對 ${S.bestStreak} 題
           ${partner ? `<br>最深的羈絆：${NPC[partner].name}` : ''}</div>
-        <table class="report"><thead><tr><th>課別</th><th>五年答對</th><th>正確率</th><th>評等</th></tr></thead><tbody>
+        </div><div class="pg" data-n="單元成績"><table class="report"><thead><tr><th>課別</th><th>五年答對</th><th>正確率</th><th>評等</th></tr></thead><tbody>
           ${ls.map(l => `<tr><td>${esc(l)}</td><td>${S.tl[l].c}/${S.tl[l].t}</td><td>${pct(S.tl[l])}%</td><td><span class="grade g-${gradeOf(pct(S.tl[l]))}">${gradeOf(pct(S.tl[l]))}</span></td></tr>`).join('')}
         </tbody></table>
-        <div class="menu-h" style="margin:4px 0 0">成就 ${Object.keys(got).length}/${ACH.length}<small style="font-family:var(--body);color:var(--cyan)">${fresh.length ? `本次新解鎖 ${fresh.length} 項` : ''}</small></div>
-        <div class="ach">${ACH.map(([k, n, d]) => `<div class="${got[k] ? 'got' : ''}${fresh.includes(k) ? ' new' : ''}"><b>${got[k] ? n : '？？？'}</b>${d}</div>`).join('')}</div>
+        </div><div class="pg" data-n="成就"><div class="menu-h" style="margin:0">成就 ${Object.keys(got).length}/${ACH.length}<small style="font-family:var(--body);color:var(--cyan)">${fresh.length ? `本次新解鎖 ${fresh.length} 項` : ''}</small></div>
+        <div class="ach">${ACH.map(([k, n, d]) => `<div class="${got[k] ? 'got' : ''}${fresh.includes(k) ? ' new' : ''}"><b>${got[k] ? n : '？？？'}</b>${d}</div>`).join('')}</div></div>
       </div>
       <button class="btn primary" id="eAgain" style="width:100%">再過一次五年</button></div>`, 'ov ending');
+  pages($('.scroll', o), 0, i => o.classList.toggle('more', i > 0));
   $('#eAgain', o).onclick = () => { store.del(KEY); showTitle(); };
 }
 function achView() {
   const got = store.get(AKEY) || {}, seen = store.get(ENDKEY) || {}, cgs = store.get(CGKEY) || {};
   const o = ov(`<div class="bg" style="background-image:url(${bgu('astralis')})"></div>
     <div class="ov-in solid"><h2 class="yr">結局與成就</h2>
-      <div class="scroll"><div class="menu-h" style="margin:0">結局 ${Object.keys(seen).length}/${Object.keys(ENDINGS).length}</div>
+      <div class="scroll"><div class="pg" data-n="結局"><div class="menu-h" style="margin:0">結局 ${Object.keys(seen).length}/${Object.keys(ENDINGS).length}</div>
         <div class="cgtiles">${Object.keys(ENDINGS).flatMap(k => ['f', 'm'].map(g => { const c = `ecg_${k}_${g}`; return cgs[c] ? `<button class="cgt" data-cg="${c}" style="background-image:url(${IMG[c]})">${ENDINGS[k].t}・${g === 'f' ? '女' : '男'}</button>` : '<div class="cgt lock">？</div>'; })).join('')}</div>
-        <div class="menu-h" style="margin:4px 0 0">羈絆 CG ${Object.keys(NPC).filter(n => cgs['cg_' + n]).length}/6</div>
+        </div><div class="pg" data-n="羈絆"><div class="menu-h" style="margin:0">羈絆 CG ${Object.keys(NPC).filter(n => cgs['cg_' + n]).length}/6</div>
         <div class="cgtiles">${Object.keys(NPC).map(n => cgs['cg_' + n] ? `<button class="cgt" data-cg="cg_${n}" style="background-image:url(${IMG['cg_' + n]})">${NPC[n].name}</button>` : '<div class="cgt lock">？</div>').join('')}</div>
         <p class="note">點一下圖片可以放大。羈絆 CG 會在和同學的第三段劇情出現。</p>
-        <div class="menu-h" style="margin:4px 0 0">成就 ${Object.keys(got).length}/${ACH.length}</div><div class="ach">${ACH.map(([id, n, d]) => `<div class="${got[id] ? 'got' : ''}"><b>${got[id] ? n : '？？？'}</b>${d}</div>`).join('')}</div></div>
+        </div><div class="pg" data-n="成就"><div class="menu-h" style="margin:0">成就 ${Object.keys(got).length}/${ACH.length}</div><div class="ach">${ACH.map(([id, n, d]) => `<div class="${got[id] ? 'got' : ''}"><b>${got[id] ? n : '？？？'}</b>${d}</div>`).join('')}</div></div></div>
       <button class="btn primary" id="aX" style="width:100%">返回</button></div>`);
+  pages($('.scroll', o));
   $('#aX', o).onclick = () => o.remove();
   o.querySelectorAll('[data-cg]').forEach(b => b.onclick = () => lightbox(IMG[b.dataset.cg]));
 }
@@ -1152,8 +1259,9 @@ function fit() {
   const w = innerWidth, h = innerHeight, land = w > h * 1.15 && w >= 740;
   let z = land ? h / 720 : Math.min(w / 430, h / 800);
   z = ZOOM_OK ? clamp(z, land ? 0.72 : 1, 3) : 1;
-  app.classList.toggle('land', land);
+  app.classList.toggle('land', land); app.classList.toggle('big', land && h >= 600);
   app.style.zoom = z === 1 ? '' : z;
+  requestAnimationFrame(() => { REFIT && REFIT(); app.querySelectorAll('.scroll').forEach(b => b._fit && b._fit()); });
   app.style.width = land ? (w / z) + 'px' : ''; app.style.height = (h / z) + 'px';
 }
 addEventListener('resize', fit); fit();
